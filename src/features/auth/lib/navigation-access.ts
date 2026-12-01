@@ -8,6 +8,7 @@ import {
   canViewDigitalMarketingPerformance,
   canViewFinancePerformance,
   canViewMarketingPerformance,
+  hasAuthPermission,
   isTutorUser,
   type AuthUser,
 } from '../types/auth'
@@ -27,9 +28,16 @@ export function filterNavigationForUser(
 
   const filtered = items.flatMap((item) => {
     if (isNavigationGroup(item)) {
-      const children = item.children.filter(
-        (child) => child.to && canAccessRoute(user, child.to),
-      )
+      const children = item.children
+        .filter((child) => child.to && canAccessRoute(user, child.to))
+        // Tutors without schedule data access only ever see their own classes there.
+        .map((child) =>
+          child.id === 'full-schedule' &&
+          isTutorUser(user) &&
+          !hasAuthPermission(user, 'schedules.view_classschedule')
+            ? { ...child, label: 'My Schedule' }
+            : child,
+        )
 
       if (children.length === 0) {
         return []

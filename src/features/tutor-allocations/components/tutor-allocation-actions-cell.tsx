@@ -1,6 +1,6 @@
 import { useNavigate } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
-import { Pencil, Trash2 } from 'lucide-react'
+import { ArrowRight, Trash2 } from 'lucide-react'
 
 import { getApiErrorMessage } from '../../../shared/api/errors'
 import { requestDeleteConfirm } from '../../../shared/lib/delete-confirm-store'
@@ -32,9 +32,10 @@ export function TutorAllocationActionsCell({
               params: { allocationId: allocation.id },
             })
           }
-          className="inline-flex size-9 items-center justify-center rounded-full bg-canvas text-ink transition hover:bg-ink hover:text-white"
+          className="inline-flex h-9 items-center justify-center gap-1.5 rounded-full bg-canvas px-3.5 text-sm font-semibold text-ink transition hover:bg-ink hover:text-white"
         >
-          <Pencil className="size-3.5" />
+          Open
+          <ArrowRight className="size-3.5" />
         </button>
       </Can>
       <Can module="tutorAllocations" action="delete">

@@ -1,6 +1,6 @@
 import { useNavigate } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
-import { Eye, Pencil, Trash2 } from 'lucide-react'
+import { ArrowRight, Pencil, Trash2 } from 'lucide-react'
 
 import { getApiErrorMessage } from '../../../shared/api/errors'
 import { requestDeleteConfirm } from '../../../shared/lib/delete-confirm-store'
@@ -25,16 +25,16 @@ export function StudentActionsCell({ student }: { student: StudentListItem }) {
       <button
         type="button"
         aria-label={`View ${student.fullName}`}
-        title="View student"
         onClick={() =>
           void navigate({
             to: '/students/$studentId',
             params: { studentId: student.id },
           })
         }
-        className={`${ICON_BUTTON} text-ink hover:bg-brand-500 hover:text-white`}
+        className="inline-flex h-9 items-center justify-center gap-1.5 rounded-full bg-canvas px-3.5 text-sm font-semibold whitespace-nowrap text-ink transition hover:bg-ink hover:text-white"
       >
-        <Eye className="size-3.5" />
+        Open
+          <ArrowRight className="size-3.5" aria-hidden />
       </button>
       <Can module="students" action="change">
         <button

@@ -18,9 +18,9 @@ import { TutorDashboardEarnings } from '../components/tutor-dashboard-earnings'
 import { TutorDashboardHero } from '../components/tutor-dashboard-hero'
 import {
   TutorDashboardCancellations,
-  TutorDashboardGoals,
   TutorDashboardInsights,
 } from '../components/tutor-dashboard-insights'
+import { TutorTodayCard } from '../components/tutor-today-card'
 import { TutorBonusCard } from '../components/tutor-dashboard-kpi-grid'
 import { TutorDashboardSkeleton } from '../components/tutor-dashboard-skeleton'
 import {
@@ -102,7 +102,7 @@ export default function TutorDashboardPage() {
       variant="pill"
       value={selectValue}
       periods={periods}
-      openPeriodLabel="This period"
+      openPeriodLabel="Current pay period"
       disabled={metricsQuery.isLoading && !metricsQuery.data}
       onChange={(next) => {
         setHasUserSelectedPeriod(true)
@@ -127,6 +127,8 @@ export default function TutorDashboardPage() {
           />
         ) : null}
 
+        <TutorTodayCard />
+
         {isInitialLoading ? <TutorDashboardSkeleton /> : null}
 
         {showMetrics ? (
@@ -136,26 +138,26 @@ export default function TutorDashboardPage() {
               fetchingClass,
             )}
           >
-            <DashboardSection id={TUTOR_ANCHORS.teaching} title="Teaching">
-              <div className="grid items-stretch gap-3 lg:grid-cols-12">
-                <TutorBonusCard
-                  metrics={metricsQuery.data}
-                  className="lg:col-span-4"
-                />
-                <TutorDashboardInsights
-                  metrics={metricsQuery.data}
-                  className="lg:col-span-8"
-                />
-              </div>
-            </DashboardSection>
-
             <DashboardSection id={TUTOR_ANCHORS.pay} title="Pay">
               <div className="grid items-stretch gap-3 lg:grid-cols-12">
                 <TutorDashboardEarnings
                   metrics={metricsQuery.data}
                   className="lg:col-span-7"
                 />
-                <TutorDashboardGoals
+                <TutorBonusCard
+                  metrics={metricsQuery.data}
+                  className="lg:col-span-5"
+                />
+              </div>
+            </DashboardSection>
+
+            <DashboardSection id={TUTOR_ANCHORS.teaching} title="Teaching">
+              <div className="grid items-stretch gap-3 lg:grid-cols-12">
+                <TutorDashboardInsights
+                  metrics={metricsQuery.data}
+                  className="lg:col-span-7"
+                />
+                <TutorDashboardCancellations
                   metrics={metricsQuery.data}
                   className="lg:col-span-5"
                 />
@@ -164,18 +166,8 @@ export default function TutorDashboardPage() {
           </div>
         ) : null}
 
-        <DashboardSection id={TUTOR_ANCHORS.classes} title="Classes">
-          <div className="grid items-stretch gap-3 lg:grid-cols-12">
-            <TutorAssignedSessions
-              className={showMetrics ? 'lg:col-span-7' : 'lg:col-span-12'}
-            />
-            {showMetrics ? (
-              <TutorDashboardCancellations
-                metrics={metricsQuery.data}
-                className="lg:col-span-5"
-              />
-            ) : null}
-          </div>
+        <DashboardSection id={TUTOR_ANCHORS.classes} title="Programs">
+          <TutorAssignedSessions />
         </DashboardSection>
       </div>
     </AdminShell>

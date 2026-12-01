@@ -104,7 +104,7 @@ export default function MarketingDashboardPage() {
       variant="pill"
       value={selectValue}
       periods={periods}
-      openPeriodLabel="This period"
+      openPeriodLabel="Current pay period"
       disabled={metricsQuery.isLoading && !metricsQuery.data}
       onChange={(next) => {
         setHasUserSelectedPeriod(true)
@@ -151,6 +151,17 @@ export default function MarketingDashboardPage() {
               </div>
             </DashboardSection>
 
+
+            <DashboardSection id={MARKETING_ANCHORS.pay} title="Pay">
+              {metricsQuery.data.earnings?.teamRange ? (
+                <TeamRangeCard
+                  teamRange={metricsQuery.data.earnings.teamRange}
+                  className="mb-3"
+                />
+              ) : null}
+              <MarketingDashboardEarnings metrics={metricsQuery.data} />
+            </DashboardSection>
+
             <DashboardSection id={MARKETING_ANCHORS.goals} title="Progress">
               <div className="grid items-stretch gap-3 lg:grid-cols-12">
                 <MarketingDashboardGoals
@@ -162,16 +173,6 @@ export default function MarketingDashboardPage() {
                   className="lg:col-span-5"
                 />
               </div>
-            </DashboardSection>
-
-            <DashboardSection id={MARKETING_ANCHORS.pay} title="Pay">
-              {metricsQuery.data.earnings?.teamRange ? (
-                <TeamRangeCard
-                  teamRange={metricsQuery.data.earnings.teamRange}
-                  className="mb-3"
-                />
-              ) : null}
-              <MarketingDashboardEarnings metrics={metricsQuery.data} />
             </DashboardSection>
           </div>
         ) : null}

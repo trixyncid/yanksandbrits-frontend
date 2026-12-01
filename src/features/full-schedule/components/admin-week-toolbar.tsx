@@ -1,6 +1,6 @@
 import { addDays, format, startOfDay } from 'date-fns'
 import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Plus } from 'lucide-react'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 
 import { Button } from '../../../shared/components/ui/button'
 import { Calendar } from '../../../shared/components/ui/calendar'
@@ -16,6 +16,8 @@ type AdminWeekToolbarProps = {
   onDateChange: (date: Date) => void
   canAdd?: boolean
   onAdd?: () => void
+  /** Extra buttons shown before "Book a session". */
+  actions?: ReactNode
   className?: string
 }
 
@@ -24,6 +26,7 @@ export function AdminWeekToolbar({
   onDateChange,
   canAdd = false,
   onAdd,
+  actions,
   className,
 }: AdminWeekToolbarProps) {
   const [calendarOpen, setCalendarOpen] = useState(false)
@@ -158,6 +161,7 @@ export function AdminWeekToolbar({
             </button>
           </div>
 
+          {actions}
           {canAdd && onAdd ? (
             <Button onClick={onAdd} className="h-11 px-4">
               <Plus className="size-4" />

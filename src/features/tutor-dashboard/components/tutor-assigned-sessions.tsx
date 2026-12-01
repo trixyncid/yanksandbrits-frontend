@@ -23,8 +23,8 @@ export function TutorAssignedSessions({ className }: { className?: string }) {
   return (
     <DashboardPanel className={className}>
       <DashboardCardHeader
-        title="Your classes"
-        description="Programs and session counts assigned to you."
+        title="Your programs"
+        description="The programs you are assigned to teach, and how many sessions each has."
         icon={<BookOpen className="size-4" />}
         action={
           sessions.length > 0 ? (
@@ -49,7 +49,7 @@ export function TutorAssignedSessions({ className }: { className?: string }) {
           </p>
         </div>
       ) : sessions.length === 0 ? (
-        <DashboardEmptyState message="No classes have been assigned to you yet." />
+        <DashboardEmptyState message="You have not been assigned to any programs yet." />
       ) : (
         <ul className="grid gap-2 md:grid-cols-2">
           {sessions.map((session, index) => {

@@ -1,4 +1,7 @@
-import type { EmploymentTypeCode } from '../../users/api/users-api'
+import type {
+  EmploymentTypeCode,
+  StaffTypeCode,
+} from '../../users/api/users-api'
 
 export type TutorGender = 'male' | 'female'
 
@@ -16,4 +19,7 @@ export type TutorListItem = {
   hasWorkingSchedule: boolean
   /** Freelancers (FL) have no working hours or paid leave. */
   employmentType: EmploymentTypeCode | null
+  /** What they teach and where they are based: drives who can see and book them. */
+  subjects: StaffTypeCode[]
+  branchName: string | null
 }

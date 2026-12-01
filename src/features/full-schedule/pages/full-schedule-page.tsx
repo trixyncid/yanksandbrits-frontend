@@ -2,39 +2,36 @@ import {
   endOfMonth,
   format,
   isSameDay,
-  parseISO,
   startOfDay,
   startOfMonth,
 } from 'date-fns'
 import {
-  CalendarCheck2,
   CalendarDays,
-  CalendarRange,
-  Clock3,
   DoorOpen,
   Building2,
   MousePointerClick,
   Timer,
+  UserRound,
+  Users,
 } from 'lucide-react'
-import { useMemo, useRef, useState } from 'react'
+import { useMemo, useState } from 'react'
 
-import type {
-  TimetableColumn,
-  TimetableEvent,
-} from '../../../shared/components/timetable'
+import type { TimetableColumn } from '../../../shared/components/timetable'
 import {
   EmptyState,
   ListErrorState,
   PageHero,
 } from '../../../shared/components/page'
-import { Button } from '../../../shared/components/ui/button'
 import { Select } from '../../../shared/components/ui/select'
 import { AdminShell } from '../../admin/components/admin-shell'
-import { DashboardPanel } from '../../admin/components/dashboard-section'
 import {
+  useAuthUser,
+  useIsAcademicLeader,
   useIsTutor,
   useModulePermissions,
 } from '../../auth/hooks/use-permissions'
+import { hasAuthRole } from '../../auth/types/auth'
+import { cn } from '../../../shared/lib/cn'
 import { useBranchesQuery } from '../../branches/hooks/use-branches-query'
 import { ScheduleFormDialog } from '../../schedules/components/schedule-form-dialog'
 import { useScheduleDialogState } from '../../schedules/components/use-schedule-dialog-state'
@@ -47,57 +44,137 @@ import { AdminWeekCalendar } from '../components/admin-week-calendar'
 import { AdminWeekToolbar } from '../components/admin-week-toolbar'
 import { TutorMonthCalendar } from '../components/tutor-month-calendar'
 import { buildTutorMonthMarkers } from '../lib/tutor-month-markers'
-import { TutorDayTimeline } from '../components/tutor-day-timeline'
-import { TutorUpcomingClasses } from '../components/tutor-upcoming-classes'
-import { sessionsForUpcomingPanel } from '../lib/tutor-upcoming-sessions'
 import { useTutorDayScheduleQuery } from '../hooks/use-tutor-day-schedule-query'
 import { useTutorScheduleRangeQuery } from '../hooks/use-tutor-schedule-range-query'
-import type { TutorDaySession } from '../lib/map-tutor-day-sessions'
 import { TutorSwitchRequestsPanel } from '../../schedules/components/tutor-switch-requests-panel'
+import { TutorDayAgenda } from '../components/tutor-day-agenda'
+import { WhatsappScheduleButton } from '../components/whatsapp-schedule-dialog'
+import { TutorRoster } from '../components/tutor-roster'
 
-function tutorSessionToTimetableEvent(
-  session: TutorDaySession,
-): TimetableEvent {
-  return {
-    id: session.id,
-    columnId: 'tutor',
-    title: session.subtitle,
-    subtitle: session.title,
-    startHour: session.startHour,
-    durationHours: Math.max(session.endHour - session.startHour, 0.5),
-    tone:
-      session.status === 'finished'
-        ? 'green'
-        : session.status === 'cancelled'
-          ? 'rose'
-          : 'blue',
-    backgroundColor: session.backgroundColor,
-    textColor: session.textColor,
-    status: session.status.toUpperCase(),
-    meta: session.classroom,
-  }
+const ALL_BRANCHES_OPEN = true
+
+type ScheduleView = 'mine' | 'tutors' | 'rooms'
+
+const VIEW_LABELS: Record<
+  ScheduleView,
+  { label: string; icon: typeof CalendarDays }
+> = {
+  mine: { label: 'My schedule', icon: UserRound },
+  tutors: { label: 'Tutors', icon: Users },
+  rooms: { label: 'Rooms', icon: DoorOpen },
+}
+
+function ViewSwitcher({
+  views,
+  value,
+  onChange,
+}: {
+  views: ScheduleView[]
+  value: ScheduleView
+  onChange: (view: ScheduleView) => void
+}) {
+  if (views.length < 2) return null
+  return (
+    <div
+      role="tablist"
+      aria-label="Schedule view"
+      className="inline-flex w-full gap-1 rounded-full bg-white p-1 shadow-sm sm:w-auto"
+    >
+      {views.map((view) => {
+        const { label, icon: Icon } = VIEW_LABELS[view]
+        const active = view === value
+        return (
+          <button
+            key={view}
+            type="button"
+            role="tab"
+            aria-selected={active}
+            onClick={() => onChange(view)}
+            className={cn(
+              'inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full px-4 text-sm font-semibold transition sm:flex-none',
+              'focus-visible:ring-2 focus-visible:ring-brand-300 focus-visible:outline-none',
+              active ? 'bg-ink text-white' : 'text-slate-600 hover:bg-canvas',
+            )}
+          >
+            <Icon className="size-4" aria-hidden />
+            {label}
+          </button>
+        )
+      })}
+    </div>
+  )
 }
 
 export default function FullSchedulePage() {
+  const user = useAuthUser()
   const isTutor = useIsTutor()
+  const isAcademicLeader = useIsAcademicLeader()
   const schedulePerms = useModulePermissions('schedules')
+  const classroomPerms = useModulePermissions('classrooms')
+  // Mirrors the API. shortcut: all branches are open to every staff member
+  // (ALL_BRANCHES_OPEN in api/users/roles.py); restore the role check below if
+  // that is turned off.
+  const canPickAnyBranch =
+    ALL_BRANCHES_OPEN ||
+    Boolean(user?.is_superuser) ||
+    isAcademicLeader ||
+    hasAuthRole(user, 'branch-manager') ||
+    hasAuthRole(user, 'finance')
+  // Matches the API: a plain academic leader only sees tutors sharing a subject.
+  const subjectLimited =
+    isAcademicLeader &&
+    !user?.is_superuser &&
+    !['branch-manager', 'finance', 'systemadmin'].some((code) =>
+      hasAuthRole(user, code),
+    )
+  const leaderSubjects = subjectLimited ? (user?.subjects ?? []) : []
+  const views: ScheduleView[] = [
+    ...(isTutor ? (['mine'] as const) : []),
+    ...(schedulePerms.canView && canPickAnyBranch ? (['tutors'] as const) : []),
+    ...(schedulePerms.canView && classroomPerms.canView
+      ? (['rooms'] as const)
+      : []),
+  ]
+  // Leaders open on who-teaches-where; people who book sessions open on rooms.
+  const defaultView: ScheduleView =
+    isAcademicLeader && views.includes('tutors')
+      ? 'tutors'
+      : schedulePerms.canAdd && views.includes('rooms')
+        ? 'rooms'
+        : (views[0] ?? 'mine')
+  const [pickedView, setView] = useState<ScheduleView | null>(null)
+  const view = pickedView && views.includes(pickedView) ? pickedView : defaultView
+  const switcher = (
+    <ViewSwitcher views={views} value={view} onChange={setView} />
+  )
   const [selectedDate, setSelectedDate] = useState(() => startOfDay(new Date()))
+  // People who book sessions also tell tutors about them.
+  const whatsappButton = schedulePerms.canAdd ? (
+    <WhatsappScheduleButton selectedDate={selectedDate} />
+  ) : null
   const [visibleMonth, setVisibleMonth] = useState(() =>
     startOfMonth(new Date()),
   )
   const [selectedBranchId, setSelectedBranchId] = useState('')
   const scheduleDialog = useScheduleDialogState()
-  const timelineRef = useRef<HTMLDivElement>(null)
 
-  const branchesQuery = useBranchesQuery()
-  const branches = useMemo(
-    () => branchesQuery.data?.data ?? [],
-    [branchesQuery.data?.data],
-  )
-  // Staff default to the main branch until they pick one.
+  // Only the Rooms view needs the branch list (other roles may not read it).
+  const branchesQuery = useBranchesQuery({}, view === 'rooms')
+  const homeBranchId = user?.branch_id != null ? String(user.branch_id) : ''
+  const branches = useMemo(() => {
+    const all = branchesQuery.data?.data ?? []
+    // Branch-locked staff only get their own branch (others would be refused).
+    return canPickAnyBranch || !homeBranchId
+      ? all
+      : all.filter((branch) => String(branch.id) === homeBranchId)
+  }, [branchesQuery.data?.data, canPickAnyBranch, homeBranchId])
+  // Staff start on their home branch, else the main branch.
   const defaultBranchId =
-    branches.find((branch) => branch.isMain)?.id ?? branches[0]?.id ?? ''
-  const branchId = selectedBranchId || (isTutor ? '' : defaultBranchId)
+    branches.find((branch) => String(branch.id) === homeBranchId)?.id ??
+    branches.find((branch) => branch.isMain)?.id ??
+    branches[0]?.id ??
+    ''
+  const branchId = selectedBranchId || defaultBranchId
 
   const dateKey = format(selectedDate, 'yyyy-MM-dd')
   const monthStartKey = format(startOfMonth(visibleMonth), 'yyyy-MM-dd')
@@ -106,7 +183,7 @@ export default function FullSchedulePage() {
     branches.find((branch) => branch.id === branchId)?.name ?? 'Select branch'
 
   const staffScheduleQuery = useDayScheduleQuery(
-    !isTutor && branchId
+    view === 'rooms' && branchId
       ? {
           date: dateKey,
           branchId,
@@ -114,10 +191,11 @@ export default function FullSchedulePage() {
       : null,
   )
 
-  const tutorScheduleQuery = useTutorDayScheduleQuery(isTutor ? dateKey : null)
+  const showMine = view === 'mine'
+  const tutorScheduleQuery = useTutorDayScheduleQuery(showMine ? dateKey : null)
   const monthRangeQuery = useTutorScheduleRangeQuery(
-    isTutor ? monthStartKey : null,
-    isTutor ? monthEndKey : null,
+    showMine ? monthStartKey : null,
+    showMine ? monthEndKey : null,
   )
 
   const classrooms = staffScheduleQuery.data?.columns ?? []
@@ -139,14 +217,7 @@ export default function FullSchedulePage() {
     () => buildTutorMonthMarkers(monthSessions),
     [monthSessions],
   )
-  const upcomingSessions = useMemo(
-    () =>
-      sessionsForUpcomingPanel(tutorSessions, selectedDate, monthSessions),
-    [tutorSessions, selectedDate, monthSessions],
-  )
   const viewingToday = isSameDay(selectedDate, startOfDay(new Date()))
-  const tutorDayLoading =
-    tutorScheduleQuery.isLoading || tutorScheduleQuery.isFetching
   const staffDayReady =
     Boolean(branchId) &&
     staffScheduleQuery.isSuccess &&
@@ -156,34 +227,6 @@ export default function FullSchedulePage() {
     Math.round(
       dayEvents.reduce((total, event) => total + event.durationHours, 0) * 10,
     ) / 10
-  const monthBooked = monthSessions.filter(
-    (session) => session.status !== 'cancelled',
-  ).length
-  const nextSession = viewingToday ? upcomingSessions[0] : undefined
-
-  function openTutorSession(session: TutorDaySession) {
-    if (session.dateKey && session.dateKey !== dateKey) {
-      selectDate(startOfDay(parseISO(session.dateKey)))
-    }
-    if (!schedulePerms.canChange) {
-      scrollToTimeline()
-      return
-    }
-    const editBranchId = branchId || (branches[0]?.id ?? '')
-    if (!editBranchId) {
-      scrollToTimeline()
-      return
-    }
-    scheduleDialog.openEdit({
-      scheduleId: session.id,
-      branchId: editBranchId,
-      event: tutorSessionToTimetableEvent(session),
-    })
-  }
-
-  function scrollToTimeline() {
-    timelineRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-  }
 
   function selectDate(date: Date) {
     const next = startOfDay(date)
@@ -206,7 +249,7 @@ export default function FullSchedulePage() {
     })
   }
 
-  if (isTutor) {
+  if (view === 'tutors') {
     return (
       <AdminShell mainClassName="px-3 pb-6 sm:px-5">
         <ScheduleFormDialog
@@ -215,125 +258,97 @@ export default function FullSchedulePage() {
         />
         <div className="space-y-3">
           <PageHero
-            eyebrow="Teaching"
-            title="My Schedule"
-            description="Pick a day on the calendar to see your classes, then follow the day on the timeline."
+            eyebrow="Academics"
+            title="Tutor Schedules"
+            description={
+              !subjectLimited
+                ? 'When and where every tutor teaches, across all branches.'
+                : leaderSubjects.length > 0
+                  ? `When and where ${leaderSubjects.join(' and ')} tutors teach, across all branches.`
+                  : 'You have no subject set, so only your own sessions show. Ask an admin to set your subject.'
+            }
             theme="sky"
             pattern="grid"
-            actions={
-              !viewingToday ? (
-                <Button variant="ink" onClick={() => selectDate(new Date())}>
-                  <CalendarCheck2 className="size-4" />
-                  Jump to today
-                </Button>
-              ) : null
-            }
-            stats={[
-              {
-                id: 'day',
-                label: viewingToday ? 'Today' : format(selectedDate, 'EEE d MMM'),
-                value: tutorDayLoading ? '–' : tutorSessions.length,
-                icon: CalendarDays,
-                caption: `Session${tutorSessions.length === 1 ? '' : 's'} on this day`,
-                hint: 'Jump to the day timeline',
-                onSelect: scrollToTimeline,
-              },
-              {
-                id: 'month',
-                label: format(visibleMonth, 'MMMM'),
-                value: monthRangeQuery.isLoading ? '–' : monthBooked,
-                icon: CalendarRange,
-                caption: 'Sessions this month',
-              },
-              {
-                id: 'next',
-                label: 'Next class',
-                value: nextSession ? nextSession.startTimeLabel : '–',
-                icon: Clock3,
-                caption: nextSession
-                  ? nextSession.title
-                  : viewingToday
-                    ? 'Nothing else today'
-                    : 'Shown when viewing today',
-              },
-            ]}
           />
-
-          <div className="space-y-4">
-            <div className="grid gap-3 lg:grid-cols-12 lg:items-start lg:gap-4">
-              <div className="lg:col-span-5">
-                <TutorMonthCalendar
-                  selected={selectedDate}
-                  month={visibleMonth}
-                  onSelect={selectDate}
-                  onMonthChange={setVisibleMonth}
-                  markers={monthMarkers}
-                />
-              </div>
-              <div className="lg:col-span-7">
-                <TutorUpcomingClasses
-                  sessions={upcomingSessions}
-                  selectedDate={selectedDate}
-                  isLoading={
-                    tutorScheduleQuery.isLoading ||
-                    tutorScheduleQuery.isFetching
-                  }
-                  isError={tutorScheduleQuery.isError}
-                  onSessionClick={openTutorSession}
-                  onViewAll={scrollToTimeline}
-                />
-              </div>
-            </div>
-
-            <div ref={timelineRef} className="scroll-mt-4">
-              <DashboardPanel
-                variant="plump"
-                className="animate-in fade-in slide-in-from-bottom-2 fill-mode-both [animation-delay:160ms]"
-              >
-                <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="text-base font-bold text-ink">
-                      Day timeline
-                    </p>
-                    <p className="mt-0.5 text-sm text-slate-500">
-                      {format(selectedDate, 'EEEE, d MMM')}
-                      {!tutorScheduleQuery.isLoading &&
-                      !tutorScheduleQuery.isFetching ? (
-                        <>
-                          <span className="mx-1.5 text-slate-300">·</span>
-                          <span className="font-medium tabular-nums text-slate-600">
-                            {tutorSessions.length} session
-                            {tutorSessions.length === 1 ? '' : 's'}
-                          </span>
-                        </>
-                      ) : null}
-                    </p>
-                  </div>
-                </div>
-
-                {tutorDayLoading ? (
-                  <div className="space-y-2 py-4" aria-busy="true">
-                    <div className="h-10 animate-pulse rounded-full bg-canvas" />
-                    <div className="h-24 animate-pulse rounded-3xl bg-canvas/70" />
-                  </div>
-                ) : tutorScheduleQuery.isError ? (
-                  <ListErrorState
-                    title="Unable to load your schedule"
-                    description="Something went wrong while fetching this day. Try again or pick another day."
-                    onRetry={() => void tutorScheduleQuery.refetch()}
-                  />
-                ) : (
-                  <TutorDayTimeline
-                    sessions={tutorSessions}
-                    selectedDate={selectedDate}
-                    hideMobileList
-                    hideHeader
-                    onSessionClick={
-                      schedulePerms.canChange ? openTutorSession : undefined
+          {switcher}
+          <TutorSwitchRequestsPanel />
+          <section className="animate-in fade-in slide-in-from-bottom-2 space-y-4 rounded-[1.75rem] bg-white p-3 sm:p-5">
+            <AdminWeekToolbar
+              selectedDate={selectedDate}
+              onDateChange={selectDate}
+              actions={whatsappButton}
+            />
+            <TutorRoster
+              selectedDate={selectedDate}
+              onSessionClick={
+                schedulePerms.canChange
+                  ? (row) => {
+                      const [event] = mapDayRowsToWeekEvents([row], dateKey)
+                      if (row.branch_id == null || !event) return
+                      scheduleDialog.openEdit({
+                        scheduleId: String(row.id),
+                        branchId: String(row.branch_id),
+                        event: weekEventToTimetableEvent(event),
+                      })
                     }
-                  />
-                )}
-              </DashboardPanel>
+                  : undefined
+              }
+            />
+          </section>
+        </div>
+      </AdminShell>
+    )
+  }
+
+  if (showMine) {
+    const dayCount = tutorSessions.length
+    return (
+      <AdminShell mainClassName="px-3 pb-6 sm:px-5">
+        <div className="space-y-3">
+          <PageHero
+            eyebrow="Teaching"
+            title="My Schedule"
+            description="Your classes for the day: what time, who with, and where."
+            theme="sky"
+            pattern="grid"
+          />
+          {switcher}
+
+          <div className="grid gap-3 lg:grid-cols-12 lg:items-start">
+            <section
+              aria-label="Classes on the selected day"
+              className="space-y-4 rounded-[1.75rem] bg-white p-3 sm:p-5 lg:col-span-8"
+            >
+              <AdminWeekToolbar selectedDate={selectedDate} onDateChange={selectDate} />
+              <h2 className="px-1 text-base font-bold text-ink" aria-live="polite">
+                {viewingToday ? 'Today' : format(selectedDate, 'EEEE, d MMMM')}
+                {!tutorScheduleQuery.isLoading && !tutorScheduleQuery.isError ? (
+                  <span className="font-medium text-slate-500">
+                    {' '}
+                    · {dayCount === 0 ? 'no classes' : `${dayCount} class${dayCount === 1 ? '' : 'es'}`}
+                  </span>
+                ) : null}
+              </h2>
+              <TutorDayAgenda
+                sessions={tutorSessions}
+                viewingToday={viewingToday}
+                isLoading={tutorScheduleQuery.isLoading}
+                isError={tutorScheduleQuery.isError}
+                onRetry={() => void tutorScheduleQuery.refetch()}
+              />
+            </section>
+
+            <div className="space-y-2 lg:col-span-4">
+              <TutorMonthCalendar
+                selected={selectedDate}
+                month={visibleMonth}
+                onSelect={selectDate}
+                onMonthChange={setVisibleMonth}
+                markers={monthMarkers}
+              />
+              <p className="px-2 text-sm text-slate-500">
+                Days with a dot have classes. Tap a day to see them.
+              </p>
             </div>
           </div>
         </div>
@@ -403,6 +418,8 @@ export default function FullSchedulePage() {
           ]}
         />
 
+        {switcher}
+
         <TutorSwitchRequestsPanel />
 
         <section className="animate-in fade-in slide-in-from-bottom-2 space-y-4 rounded-[1.75rem] bg-white p-3 sm:p-5">
@@ -410,6 +427,7 @@ export default function FullSchedulePage() {
             selectedDate={selectedDate}
             onDateChange={selectDate}
             canAdd={schedulePerms.canAdd && Boolean(branchId)}
+            actions={whatsappButton}
             onAdd={() =>
               openStaffCreate(
                 classrooms[0] ?? { id: '', label: 'classroom' },

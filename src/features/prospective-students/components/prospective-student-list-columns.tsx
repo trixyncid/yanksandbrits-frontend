@@ -5,21 +5,39 @@ import { Mail, Phone, Users } from 'lucide-react'
 import { DataTableColumnHeader } from '../../../shared/components/data-table'
 import { courseLabel } from '../api/prospective-students-api'
 import { getInitials } from '../lib/lead-status'
+import { leadNextStep } from '../lib/lead-next-step'
 import type { ProspectiveStudentListItem } from '../types/prospective-student'
 import { LeadStatusPill } from './lead-status-pill'
 import { ProspectiveStudentActionsCell } from './prospective-student-actions-cell'
 
-function formatDateTime(value: string) {
+function formatDate(value: string) {
   return new Intl.DateTimeFormat('en-US', {
     month: 'short',
     day: 'numeric',
     year: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
   }).format(new Date(value))
 }
 
-export const prospectiveStudentListColumns: ColumnDef<ProspectiveStudentListItem>[] = [
+const counsellorColumn: ColumnDef<ProspectiveStudentListItem> = {
+    accessorKey: 'educationCounsellor',
+    header: ({ column }) => (
+      <DataTableColumnHeader
+        column={column}
+        title="Education Counsellor"
+        align="center"
+      />
+    ),
+    cell: ({ row }) => (
+      <p className="text-center text-xs font-medium text-slate-600">
+        {row.original.educationCounsellor || '-'}
+      </p>
+    ),
+  }
+
+/** Counsellors only ever see their own leads, so their counsellor column is dropped. */
+export const prospectiveStudentListColumns = (
+  showCounsellor: boolean,
+): ColumnDef<ProspectiveStudentListItem>[] => [
   {
     id: 'studentDetail',
     accessorFn: (row) => `${row.fullName} ${row.email} ${row.phone}`,
@@ -68,7 +86,7 @@ export const prospectiveStudentListColumns: ColumnDef<ProspectiveStudentListItem
   {
     accessorKey: 'course',
     header: ({ column }) => (
-      <DataTableColumnHeader column={column} title="Prediction Test" align="center" />
+      <DataTableColumnHeader column={column} title="Course" align="center" />
     ),
     cell: ({ row }) => (
       <div className="text-center">
@@ -90,36 +108,23 @@ export const prospectiveStudentListColumns: ColumnDef<ProspectiveStudentListItem
     cell: ({ row }) => (
       <div className="text-center">
         <LeadStatusPill status={row.original.status} />
+        <p className="mt-1 text-xs text-slate-500">{leadNextStep(row.original).text}</p>
       </div>
     ),
   },
-  {
-    accessorKey: 'educationCounsellor',
-    header: ({ column }) => (
-      <DataTableColumnHeader
-        column={column}
-        title="Education Counsellor"
-        align="center"
-      />
-    ),
-    cell: ({ row }) => (
-      <p className="text-center text-xs font-medium text-slate-600">
-        {row.original.educationCounsellor || '-'}
-      </p>
-    ),
-  },
+  ...(showCounsellor ? [counsellorColumn] : []),
   {
     accessorKey: 'createdAt',
     header: ({ column }) => (
       <DataTableColumnHeader
         column={column}
-        title="Created"
+        title="Added"
         align="center"
       />
     ),
     cell: ({ row }) => (
       <p className="text-center text-xs font-medium text-slate-600">
-        {formatDateTime(row.original.createdAt)}
+        {formatDate(row.original.createdAt)}
       </p>
     ),
   },
@@ -137,7 +142,7 @@ export const prospectiveStudentListColumns: ColumnDef<ProspectiveStudentListItem
   {
     id: 'actions',
     enableSorting: false,
-    size: 120,
+    size: 200,
     meta: { sticky: 'right' },
     header: () => (
       <span className="block text-center text-[11px] font-semibold tracking-[0.12em] text-slate-400 uppercase">

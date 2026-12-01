@@ -1,10 +1,13 @@
 import type { ColumnDef } from '@tanstack/react-table'
 
 import { DataTableColumnHeader } from '../../../shared/components/data-table'
+import { allocationSections } from '../lib/allocation-readiness'
 import {
-  ALLOCATION_STAGE_HINT,
   ALLOCATION_STAGE_LABEL,
+  ALLOCATION_STAGE_OWNER,
   allocationStage,
+  isViewersTurn,
+  type AllocationViewer,
 } from '../lib/allocation-status'
 import { programLabel } from '../lib/programs'
 import type { TutorAllocationListItem } from '../types/tutor-allocation'
@@ -32,7 +35,9 @@ function studentNames(row: TutorAllocationListItem) {
   return row.members.map((member) => member.studentName).filter(Boolean)
 }
 
-export const tutorAllocationListColumns: ColumnDef<TutorAllocationListItem>[] = [
+export const tutorAllocationListColumns = (
+  viewer: AllocationViewer,
+): ColumnDef<TutorAllocationListItem>[] => [
   {
     id: 'studentRecord',
     accessorFn: (row) => studentNames(row).join(' '),
@@ -145,16 +150,28 @@ export const tutorAllocationListColumns: ColumnDef<TutorAllocationListItem>[] = 
     id: 'approval',
     accessorFn: (row) => ALLOCATION_STAGE_LABEL[allocationStage(row)],
     header: ({ column }) => (
-      <DataTableColumnHeader column={column} title="Status" align="center" />
+      <DataTableColumnHeader column={column} title="Next step" align="center" />
     ),
     cell: ({ row }) => {
       const stage = allocationStage(row.original)
+      const mine = isViewersTurn(stage, viewer)
+      const sections = allocationSections(row.original).filter((s) => s.sessions > 0)
+      const withTutor = sections.filter((s) => s.hasTutor).length
       return (
-        <div className="text-center">
-          <AllocationStagePill stage={stage} />
-          <p className="mt-1 text-[11px] text-slate-400">
-            {ALLOCATION_STAGE_HINT[stage]}
-          </p>
+        <div className="flex flex-col items-center gap-1 text-center">
+          {mine ? (
+            <span className="inline-flex rounded-full bg-ink px-2.5 py-1 text-xs font-semibold text-white">
+              Your turn
+            </span>
+          ) : (
+            <AllocationStagePill stage={stage} />
+          )}
+          <p className="text-xs text-slate-600">{ALLOCATION_STAGE_OWNER[stage]}</p>
+          {stage === 'approved' && sections.length > 0 ? (
+            <p className="text-xs text-slate-500 tabular-nums">
+              {withTutor} of {sections.length} parts have a tutor
+            </p>
+          ) : null}
         </div>
       )
     },
@@ -191,7 +208,7 @@ export const tutorAllocationListColumns: ColumnDef<TutorAllocationListItem>[] = 
   {
     id: 'actions',
     enableSorting: false,
-    size: 120,
+    size: 160,
     meta: { sticky: 'right' },
     header: () => (
       <span className="block text-center text-[11px] font-semibold tracking-[0.12em] text-slate-400 uppercase">

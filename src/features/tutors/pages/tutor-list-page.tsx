@@ -23,6 +23,10 @@ import {
 } from '../components/tutor-list-states'
 import { useTutorsQuery } from '../hooks/use-tutors-query'
 import type { TutorListItem } from '../types/tutor'
+import {
+  STAFF_TYPE_OPTIONS,
+  type StaffTypeCode,
+} from '../../users/api/users-api'
 
 function filterTutor(row: TutorListItem, search: string) {
   const haystack = [
@@ -42,9 +46,15 @@ function filterTutor(row: TutorListItem, search: string) {
 type TutorListFilterState = {
   status: string
   schedule: string
+  subject?: string
 }
 
-const EMPTY_FILTERS: TutorListFilterState = { status: '', schedule: '' }
+const EMPTY_FILTERS: TutorListFilterState = { status: '', schedule: '', subject: '' }
+
+const SUBJECT_FILTER_OPTIONS = [
+  { value: '', label: 'All' },
+  ...STAFF_TYPE_OPTIONS.map((option) => ({ value: option.value, label: option.label })),
+]
 
 const STATUS_FILTER_OPTIONS = [
   { value: '', label: 'All' },
@@ -70,11 +80,14 @@ export default function TutorListPage() {
     () => tutorsQuery.data?.data ?? [],
     [tutorsQuery.data?.data],
   )
-  const hasActiveFilters = Boolean(filters.status || filters.schedule)
+  const hasActiveFilters = Boolean(filters.status || filters.schedule || filters.subject)
 
   const tutors = useMemo(
     () =>
       allTutors.filter((tutor) => {
+        if (filters.subject && !tutor.subjects.includes(filters.subject as StaffTypeCode)) {
+          return false
+        }
         if (filters.status === 'active' && !tutor.isActive) return false
         if (filters.status === 'inactive' && tutor.isActive) return false
         if (filters.schedule === 'set' && !tutor.hasWorkingSchedule) return false
@@ -86,7 +99,7 @@ export default function TutorListPage() {
         }
         return true
       }),
-    [allTutors, filters.status, filters.schedule],
+    [allTutors, filters.status, filters.schedule, filters.subject],
   )
 
   const loaded = tutorsQuery.isSuccess
@@ -94,6 +107,13 @@ export default function TutorListPage() {
 
   const listFilters = (
     <ListToolbarFilters>
+      <ListFilterSelect
+        label="Subject"
+        ariaLabel="Filter by subject"
+        value={filters.subject ?? ''}
+        onChange={(subject) => setFilters((current) => ({ ...current, subject }))}
+        options={SUBJECT_FILTER_OPTIONS}
+      />
       <ListFilterSelect
         label="Status"
         ariaLabel="Filter by status"

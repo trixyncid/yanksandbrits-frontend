@@ -1,15 +1,6 @@
-import { BookOpen, CalendarDays, History, Wallet } from 'lucide-react'
+import { Info, Wallet } from 'lucide-react'
 
-import {
-  formatCurrencyAmount,
-  formatCurrencyCompact,
-} from '../../../shared/lib/currency'
-import { BRAND_CHART } from '../../admin/components/dashboard-palette'
-import {
-  DashboardChip,
-  DashboardStackedBar,
-  DashboardSwatch,
-} from '../../admin/components/dashboard-kit'
+import { formatCurrencyAmount } from '../../../shared/lib/currency'
 import {
   DashboardCardHeader,
   DashboardEmptyState,
@@ -17,6 +8,10 @@ import {
 } from '../../admin/components/dashboard-section'
 import type { TutorPerformanceMetrics } from '../types/tutor-dashboard'
 
+const plural = (count: number, word: string) =>
+  `${count} ${word}${count === 1 ? '' : 'es'}`
+
+/** A plain receipt: each part of the pay on its own line, then the total. */
 export function TutorDashboardEarnings({
   metrics,
   className,
@@ -24,127 +19,80 @@ export function TutorDashboardEarnings({
   metrics: TutorPerformanceMetrics
   className?: string
 }) {
-  const { earnings, workload, kpis } = metrics
+  const { earnings, period } = metrics
 
   const rows = [
+    { label: 'Base salary', amount: earnings.mainSalary, note: null as string | null, always: true },
     {
-      label: 'Base salary',
-      amount: earnings.mainSalary,
-      hint: null as string | null,
-      accent: BRAND_CHART.brand900,
-    },
-    {
-      label: 'Session pay',
+      label: 'Regular classes',
       amount: earnings.sessionSalary,
-      hint: `${earnings.numberSessions} regular session${earnings.numberSessions === 1 ? '' : 's'}`,
-      accent: BRAND_CHART.brand700,
+      note: plural(earnings.numberSessions, 'class'),
+      always: true,
     },
     {
-      label: 'Overtime pay',
+      label: 'Overtime classes',
       amount: earnings.overtimeSalary,
-      hint: `${earnings.overtimeSessions} overtime session${earnings.overtimeSessions === 1 ? '' : 's'}`,
-      accent: BRAND_CHART.brand500,
+      note: plural(earnings.overtimeSessions, 'class'),
+      always: earnings.overtimeSessions > 0,
     },
     {
       label: 'Session bonus',
       amount: earnings.bonusSalary,
-      hint: 'Tier bonus for finished session volume',
-      accent: BRAND_CHART.brand300,
+      note: 'For teaching more classes',
+      always: false,
     },
-    // Only tutors who also lead see this row.
-    ...(earnings.leaderBonus > 0 || earnings.tutorHeadcount > 0
-      ? [
-          {
-            label: 'Academic leader bonus',
-            amount: earnings.leaderBonus,
-            hint: `${earnings.tutorHeadcount} of your tutor${earnings.tutorHeadcount === 1 ? '' : 's'} hit a session bonus`,
-            accent: BRAND_CHART.brand200,
-          },
-        ]
-      : []),
-    // Only academic leaders who taught tutor training see this row.
-    ...(earnings.trainingSessions > 0
-      ? [
-          {
-            label: 'Tutor training',
-            amount: earnings.trainingSalary,
-            hint: `${earnings.trainingSessions} training session${earnings.trainingSessions === 1 ? '' : 's'} at your trainer fee`,
-            accent: BRAND_CHART.brand100,
-          },
-        ]
-      : []),
-  ]
-
-  const header = (
-    <DashboardCardHeader
-      title="How your pay adds up"
-      description="The parts that make up your expected total."
-      icon={<Wallet className="size-4" />}
-      action={
-        <DashboardChip tone="ink">
-          {formatCurrencyAmount(earnings.expectedSalary)}
-        </DashboardChip>
-      }
-    />
-  )
-
-  if (earnings.expectedSalary <= 0 && workload.workingDays === 0) {
-    return (
-      <DashboardPanel className={className}>
-        {header}
-        <DashboardEmptyState message="No pay yet for this period. Your expected pay builds up here as you finish sessions." />
-      </DashboardPanel>
-    )
-  }
+    {
+      label: 'Academic leader bonus',
+      amount: earnings.leaderBonus,
+      note: `${earnings.tutorHeadcount} of your tutors earned a bonus`,
+      always: earnings.tutorHeadcount > 0,
+    },
+    {
+      label: 'Tutor training',
+      amount: earnings.trainingSalary,
+      note: `${earnings.trainingSessions} training session${earnings.trainingSessions === 1 ? '' : 's'}`,
+      always: earnings.trainingSessions > 0,
+    },
+  ].filter((row) => row.always || row.amount !== 0)
 
   return (
-    <DashboardPanel variant="plump" className={className}>
-      {header}
-
-      <div className="mb-4 flex flex-wrap gap-1.5">
-        <DashboardChip icon={CalendarDays} tone="brand">
-          {workload.workingDays} working days
-        </DashboardChip>
-        <DashboardChip icon={BookOpen}>
-          {workload.sessionsPerDay} sessions a day
-        </DashboardChip>
-        <DashboardChip icon={History}>
-          Last period {formatCurrencyCompact(kpis.expectedPay.previous)}
-        </DashboardChip>
-      </div>
-
-      <DashboardStackedBar
-        segments={rows.map((row) => ({
-          label: row.label,
-          value: Math.max(row.amount, 0),
-          color: row.accent,
-        }))}
-        formatValue={formatCurrencyAmount}
+    <DashboardPanel className={className}>
+      <DashboardCardHeader
+        title="Your pay"
+        description="What makes up the pay you can expect."
+        icon={<Wallet className="size-4" />}
       />
 
-      <dl className="mt-4 grid gap-2 sm:grid-cols-2">
-        {rows.map((row) => (
-          <div
-            key={row.label}
-            className="flex items-start justify-between gap-3 rounded-3xl bg-canvas/70 px-4 py-3"
-          >
-            <div className="flex min-w-0 items-start gap-2.5">
-              <DashboardSwatch color={row.accent} className="mt-1.5" />
+      {earnings.expectedSalary <= 0 && earnings.numberSessions + earnings.overtimeSessions === 0 ? (
+        <DashboardEmptyState message="No pay yet for this period. It adds up here as you finish classes." />
+      ) : (
+        <dl className="divide-y divide-slate-100">
+          {rows.map((row) => (
+            <div key={row.label} className="flex items-start justify-between gap-4 py-3">
               <div className="min-w-0">
                 <dt className="text-sm font-semibold text-ink">{row.label}</dt>
-                {row.hint ? (
-                  <p className="mt-0.5 text-xs leading-snug text-slate-500">
-                    {row.hint}
-                  </p>
-                ) : null}
+                {row.note ? <p className="text-sm text-slate-500">{row.note}</p> : null}
               </div>
+              <dd className="shrink-0 text-sm font-semibold text-ink tabular-nums">
+                {formatCurrencyAmount(row.amount)}
+              </dd>
             </div>
-            <dd className="shrink-0 text-sm font-bold text-ink tabular-nums">
-              {formatCurrencyAmount(row.amount)}
+          ))}
+          <div className="flex items-center justify-between gap-4 pt-4">
+            <dt className="text-base font-bold text-ink">Total expected pay</dt>
+            <dd className="text-xl font-bold text-ink tabular-nums">
+              {formatCurrencyAmount(earnings.expectedSalary)}
             </dd>
           </div>
-        ))}
-      </dl>
+        </dl>
+      )}
+
+      {period.isOpenPeriod ? (
+        <p className="mt-4 flex items-start gap-2 rounded-2xl bg-canvas/70 px-4 py-3 text-sm text-slate-600">
+          <Info className="mt-0.5 size-4 shrink-0 text-slate-400" aria-hidden />
+          This is an estimate. The final amount is set when this pay period is closed.
+        </p>
+      ) : null}
     </DashboardPanel>
   )
 }

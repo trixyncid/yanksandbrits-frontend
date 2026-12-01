@@ -84,7 +84,7 @@ export function TutorAllocationApprovalPanel({
         </div>
         <div className="min-w-0">
           <h3 className="text-sm font-bold text-amber-900">
-            Step 1 · Waiting for approval
+            Waiting for approval
           </h3>
           <p className="mt-0.5 text-sm text-amber-900/75">
             A branch manager or system admin needs to approve this class before
@@ -104,7 +104,7 @@ export function TutorAllocationApprovalPanel({
           </div>
           <div className="min-w-0">
             <p className="text-[11px] font-bold tracking-[0.14em] text-amber-700 uppercase">
-              Step 1 · Your turn
+              Your turn
             </p>
             <h3 className="mt-0.5 text-base font-bold text-ink">
               This class needs your approval

@@ -1,5 +1,6 @@
 import { useNavigate } from '@tanstack/react-router'
-import { CheckCircle2, Clock3, ClipboardList, Plus } from 'lucide-react'
+import { useQuery } from '@tanstack/react-query'
+import { CalendarHeart, CheckCircle2, Clock3, ClipboardList, Plus } from 'lucide-react'
 import { useMemo } from 'react'
 
 import {
@@ -16,6 +17,8 @@ import {
 import { useSessionState } from '../../../shared/hooks/use-session-state'
 import { AdminShell } from '../../admin/components/admin-shell'
 import { Can } from '../../auth/components/can'
+import { useAuthUser, useIsManager } from '../../auth/hooks/use-permissions'
+import { fetchUser } from '../../users/api/users-api'
 import { paidLeaveListColumns } from '../components/paid-leave-list-columns'
 import {
   PaidLeaveListErrorState,
@@ -77,6 +80,15 @@ export default function PaidLeaveListPage() {
 
   const loaded = leavesQuery.isSuccess
   const stat = (count: number) => (loaded ? count : '–')
+  // Only branch managers approve leave; everyone else sees their own requests.
+  const isApprover = useIsManager()
+  const authUser = useAuthUser()
+  const userId = authUser?.id != null ? String(authUser.id) : null
+  const meQuery = useQuery({
+    queryKey: ['users', 'detail', userId],
+    queryFn: () => fetchUser(userId!),
+    enabled: !isApprover && Boolean(userId),
+  })
   const approved = allLeaves.filter((leave) => leave.status === 'approved')
   const approvedDays = approved.reduce((sum, leave) => sum + leave.totalDays, 0)
 
@@ -108,21 +120,35 @@ export default function PaidLeaveListPage() {
     <AdminShell mainClassName="px-3 pb-6 sm:px-5">
       <div className="space-y-3">
         <PageHero
-          eyebrow="People"
-          title="Paid Leave"
-          description="Days off for staff and tutors. Record a request, approve it, and the person's balance updates on their profile."
+          eyebrow={isApprover ? 'People' : 'My leave'}
+          title={isApprover ? 'Paid Leave' : 'My Paid Leave'}
+          description={
+            isApprover
+              ? "Days off for staff and tutors. Record a request, approve it, and the person's balance updates on their profile."
+              : 'Ask for days off and see how many you have left. A branch manager approves each request.'
+          }
           theme="mist"
           pattern="waves"
           stats={[
-            {
-              id: 'all',
-              label: 'Requests',
-              value: stat(allLeaves.length),
-              icon: ClipboardList,
-              hint: 'Show every request',
-              active: !filters.status,
-              onSelect: () => setFilters({ ...EMPTY_FILTERS }),
-            },
+            isApprover
+              ? {
+                  id: 'all',
+                  label: 'Requests',
+                  value: stat(allLeaves.length),
+                  icon: ClipboardList,
+                  hint: 'Show every request',
+                  active: !filters.status,
+                  onSelect: () => setFilters({ ...EMPTY_FILTERS }),
+                }
+              : {
+                  id: 'left',
+                  label: 'Days left',
+                  value: meQuery.data ? meQuery.data.paidLeaveLeft : '–',
+                  icon: CalendarHeart,
+                  caption: meQuery.data
+                    ? `Of ${meQuery.data.paidLeaveTotal} days this year`
+                    : undefined,
+                },
             {
               id: 'pending',
               label: 'Waiting',
@@ -130,7 +156,7 @@ export default function PaidLeaveListPage() {
                 allLeaves.filter((leave) => leave.status === 'pending').length,
               ),
               icon: Clock3,
-              caption: 'Need a decision',
+              caption: isApprover ? 'Need a decision' : 'Waiting for your manager',
               hint: 'Show pending requests',
               active: filters.status === 'pending',
               onSelect: () => setFilters({ status: 'pending' }),
@@ -151,11 +177,15 @@ export default function PaidLeaveListPage() {
           spotlight={
             <Can module="paidLeaves" action="add">
               <HeroSpotlight
-                title="Record paid leave"
-                description="Pick the person and dates; attach a PDF if you have one."
+                title={isApprover ? 'Record paid leave' : 'Need time off?'}
+                description={
+                  isApprover
+                    ? 'Pick the person and dates; attach a PDF if you have one.'
+                    : 'Pick your dates. Attach a letter if you have one.'
+                }
                 actions={
                   <HeroPillButton icon={Plus} onClick={openCreate}>
-                    Record leave
+                    {isApprover ? 'Record leave' : 'Request leave'}
                   </HeroPillButton>
                 }
               />
@@ -173,13 +203,18 @@ export default function PaidLeaveListPage() {
 
         {loaded ? (
           <div className="space-y-3">
-            <PaidLeaveOverview leaves={allLeaves} />
+            {/* Team-wide charts only help the people who approve leave. */}
+            {isApprover ? <PaidLeaveOverview leaves={allLeaves} /> : null}
 
             <div className="animate-in fade-in slide-in-from-bottom-2 fill-mode-both [animation-delay:220ms]">
               <DataTable
                 variant="soft"
-                title="Leave requests"
-                description="Open a request to approve it, change dates or attach a file."
+                title={isApprover ? 'Leave requests' : 'My leave requests'}
+                description={
+                  isApprover
+                    ? 'Open a request to approve it, change dates or attach a file.'
+                    : 'Open a request to change the dates while it is still waiting.'
+                }
                 totalLabel="requests"
                 columns={paidLeaveListColumns}
                 data={leaves}

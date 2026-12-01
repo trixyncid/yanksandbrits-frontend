@@ -9,6 +9,8 @@ export type AuthUser = {
   email: string
   full_name: string
   branch_id: number | null
+  /** Subjects the person teaches, e.g. ['English']. Limits an academic leader's tutor view. */
+  subjects?: string[]
   is_superuser: boolean
   student_id: number | null
   /** Assigned Django groups (RBAC roles). Source of truth for role checks. */

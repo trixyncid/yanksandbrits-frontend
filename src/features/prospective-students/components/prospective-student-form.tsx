@@ -498,272 +498,6 @@ export function ProspectiveStudentForm({
             </Field>
           </FormSectionCard>
 
-          {afterStudentSection}
-
-          <FormSectionCard
-            icon={Megaphone}
-            title="Consult & Source"
-            description="Who is following up, when you first spoke, and how they found us."
-            delayClassName="delay-75"
-          >
-            {lockCounsellor ? (
-              <div className="flex items-start gap-2 rounded-2xl bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900">
-                <Lock className="mt-0.5 size-3.5 shrink-0" />
-                <p>
-                  {lockConsultFields
-                    ? 'As an education counsellor, you can’t change the counsellor, consultation branch, consult date, SR number, resource, referral, or telemarketing on an existing lead.'
-                    : 'As an education counsellor, new leads are assigned to you automatically.'}
-                </p>
-              </div>
-            ) : null}
-
-            <div className="grid gap-3 sm:grid-cols-2">
-              <Field
-                label="Education counsellor"
-                htmlFor="marketingId"
-                error={errors.marketingId}
-                required
-                locked={lockCounsellor}
-                hint={
-                  lockCounsellor
-                    ? 'Education counsellors cannot change this assignment.'
-                    : undefined
-                }
-              >
-                <SearchableSelect
-                  id="marketingId"
-                  value={values.marketingId}
-                  options={counsellorOptions}
-                  onChange={setCounsellor}
-                  placeholder="Select counsellor..."
-                  searchPlaceholder="Search counsellors..."
-                  disabled={lockCounsellor || marketingsQuery.isLoading}
-                  emptyMessage="No education counsellors found"
-                />
-              </Field>
-
-              <Field
-                label="Consultation Branch"
-                htmlFor="branchId"
-                error={errors.branchId}
-                required
-                locked={lockConsultFields}
-                hint={
-                  lockConsultFields
-                    ? 'Education counsellors cannot change the consultation branch.'
-                    : 'Defaults to the counsellor’s branch.'
-                }
-              >
-                <SearchableSelect
-                  id="branchId"
-                  value={values.branchId}
-                  options={branchOptions}
-                  onChange={(next) => onChange('branchId', next)}
-                  placeholder="Select consultation branch..."
-                  searchPlaceholder="Search branches..."
-                  disabled={lockConsultFields || branchesQuery.isLoading}
-                  emptyMessage="No branches found"
-                />
-              </Field>
-
-              <Field
-                label="Date consulted"
-                htmlFor="date"
-                error={errors.date}
-                required
-                locked={lockConsultFields}
-                hint={
-                  lockConsultFields
-                    ? 'Education counsellors cannot change the consult date.'
-                    : undefined
-                }
-              >
-                <DatePicker
-                  value={parseDateValue(values.date)}
-                  onChange={(date) => onChange('date', toDateString(date))}
-                  placeholder="Pick a date"
-                  title="Date Consulted"
-                  disabled={lockConsultFields}
-                  className="h-12 w-full min-w-0 justify-start rounded-full px-4 font-medium"
-                  align="start"
-                />
-              </Field>
-
-              <Field
-                label="SR number"
-                htmlFor="srNumber"
-                error={errors.srNumber}
-                required
-                locked={lockConsultFields}
-                hint={
-                  lockConsultFields
-                    ? 'Education counsellors cannot change the SR number.'
-                    : undefined
-                }
-              >
-                <Input
-                  id="srNumber"
-                  value={values.srNumber}
-                  onChange={(event) => onChange('srNumber', event.target.value)}
-                  placeholder="SR-001"
-                  disabled={lockConsultFields}
-                />
-              </Field>
-
-              <div className="sm:col-span-2">
-                <Field
-                  label="Resource"
-                  htmlFor="resourceId"
-                  error={errors.resourceId}
-                  required
-                  locked={lockConsultFields}
-                  hint={
-                    lockConsultFields
-                      ? 'Education counsellors cannot change the resource.'
-                      : 'Where this inquiry came from.'
-                  }
-                >
-                  <Select
-                    id="resourceId"
-                    containerClassName="w-full sm:w-full"
-                    value={values.resourceId}
-                    onChange={(event) => setResource(event.target.value)}
-                    disabled={lockConsultFields || resourcesQuery.isLoading}
-                  >
-                    <option value="">Select resource...</option>
-                    {resourceOptions.map((option) => (
-                      <option key={option.value} value={option.value}>
-                        {option.label}
-                      </option>
-                    ))}
-                  </Select>
-                </Field>
-              </div>
-
-              {isReferral ? (
-                <div className="space-y-3 rounded-3xl bg-canvas p-3.5 sm:col-span-2 sm:p-4">
-                  <Field
-                    label="Referred by"
-                    htmlFor="referralType"
-                    required
-                    locked={lockConsultFields}
-                    hint={
-                      lockConsultFields
-                        ? 'Education counsellors cannot change the referral.'
-                        : 'Is the referrer one of our students?'
-                    }
-                  >
-                    <SegmentedChoice
-                      id="referralType"
-                      label="Referred by"
-                      value={values.referralType}
-                      disabled={lockConsultFields}
-                      options={[
-                        { value: 'student', label: 'Our student' },
-                        { value: 'other', label: 'Someone else' },
-                      ]}
-                      onChange={setReferralType}
-                    />
-                  </Field>
-
-                  {values.referralType === 'student' ? (
-                    <Field
-                      label="Referring student"
-                      htmlFor="referralStudentId"
-                      error={errors.referralStudentId}
-                      required
-                    >
-                      <SearchableSelect
-                        id="referralStudentId"
-                        value={values.referralStudentId}
-                        options={referralStudentOptions}
-                        onChange={(next) => onChange('referralStudentId', next)}
-                        placeholder="Select student..."
-                        searchPlaceholder="Search by PIN or name..."
-                        emptyMessage="No students found"
-                        disabled={lockConsultFields || studentsQuery.isLoading}
-                      />
-                    </Field>
-                  ) : (
-                    <Field
-                      label="Referrer name"
-                      htmlFor="referralName"
-                      error={errors.referralName}
-                      required
-                    >
-                      <Input
-                        id="referralName"
-                        value={values.referralName}
-                        onChange={(event) =>
-                          onChange('referralName', event.target.value)
-                        }
-                        placeholder="Who referred this student?"
-                        disabled={lockConsultFields}
-                      />
-                    </Field>
-                  )}
-                </div>
-              ) : null}
-
-              <div className="sm:col-span-2">
-                <Field
-                  label="Telemarketing"
-                  htmlFor="teleMarketing"
-                  error={errors.teleMarketing}
-                  required
-                  locked={lockConsultFields}
-                  hint={
-                    lockConsultFields
-                      ? 'Education counsellors cannot change telemarketing.'
-                      : 'Walk-in at the branch, or reached by phone.'
-                  }
-                >
-                  <SegmentedChoice
-                    id="teleMarketing"
-                    label="Telemarketing"
-                    value={values.teleMarketing}
-                    disabled={lockConsultFields}
-                    options={TELE_MARKETING_OPTIONS}
-                    onChange={(next) => onChange('teleMarketing', next)}
-                  />
-                </Field>
-              </div>
-
-              {values.teleMarketing === 'TM' ? (
-                <div className="sm:col-span-2">
-                  <Field
-                    label="Invited by"
-                    htmlFor="teleMarketerId"
-                    error={errors.teleMarketerId}
-                    locked={lockConsultFields}
-                    hint={
-                      lockConsultFields
-                        ? 'Education counsellors cannot change who invited the guest.'
-                        : 'The education counsellor who invited the guest earns the TM - Consult fee. Same as the education counsellor unless you pick someone else.'
-                    }
-                  >
-                    <SearchableSelect
-                      id="teleMarketerId"
-                      value={values.teleMarketerId || values.marketingId}
-                      options={counsellorOptions}
-                      onChange={(next) =>
-                        // Picking the counsellor again goes back to following them.
-                        onChange(
-                          'teleMarketerId',
-                          next === values.marketingId ? '' : next,
-                        )
-                      }
-                      placeholder="Same as education counsellor"
-                      searchPlaceholder="Search counsellors..."
-                      disabled={lockConsultFields || marketingsQuery.isLoading}
-                      emptyMessage="No education counsellors found"
-                    />
-                  </Field>
-                </div>
-              ) : null}
-            </div>
-          </FormSectionCard>
-
           <FormSectionCard
             icon={ClipboardList}
             title="Interest & Stage"
@@ -831,6 +565,267 @@ export function ProspectiveStudentForm({
                   <option value="cancelled">Cancelled</option>
                 </Select>
               </Field>
+            </div>
+          </FormSectionCard>
+
+          {afterStudentSection}
+
+          <FormSectionCard
+            icon={Megaphone}
+            title="Consult & Source"
+            description="Who is following up, when you first spoke, and how they found us."
+            delayClassName="delay-75"
+          >
+            {lockCounsellor ? (
+              <div className="flex items-start gap-2 rounded-2xl bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900">
+                <Lock className="mt-0.5 size-3.5 shrink-0" />
+                <p>
+                  {lockConsultFields
+                    ? 'This section was set when the lead was created. Only a branch manager or system admin can change it.'
+                    : 'As an education counsellor, new leads are assigned to you automatically.'}
+                </p>
+              </div>
+            ) : null}
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field
+                label="Education counsellor"
+                htmlFor="marketingId"
+                error={errors.marketingId}
+                required
+                locked={lockCounsellor}
+              >
+                <SearchableSelect
+                  id="marketingId"
+                  value={values.marketingId}
+                  options={counsellorOptions}
+                  onChange={setCounsellor}
+                  placeholder="Select counsellor..."
+                  searchPlaceholder="Search counsellors..."
+                  disabled={lockCounsellor || marketingsQuery.isLoading}
+                  emptyMessage="No education counsellors found"
+                />
+              </Field>
+
+              <Field
+                label="Consultation Branch"
+                htmlFor="branchId"
+                error={errors.branchId}
+                required
+                locked={lockConsultFields}
+                hint={
+                  lockConsultFields
+                    ? undefined
+                    : 'Defaults to the counsellor’s branch.'
+                }
+              >
+                <SearchableSelect
+                  id="branchId"
+                  value={values.branchId}
+                  options={branchOptions}
+                  onChange={(next) => onChange('branchId', next)}
+                  placeholder="Select consultation branch..."
+                  searchPlaceholder="Search branches..."
+                  disabled={lockConsultFields || branchesQuery.isLoading}
+                  emptyMessage="No branches found"
+                />
+              </Field>
+
+              <Field
+                label="Date consulted"
+                htmlFor="date"
+                error={errors.date}
+                required
+                locked={lockConsultFields}
+                hint={
+                  lockConsultFields
+                    ? undefined
+                    : undefined
+                }
+              >
+                <DatePicker
+                  value={parseDateValue(values.date)}
+                  onChange={(date) => onChange('date', toDateString(date))}
+                  placeholder="Pick a date"
+                  title="Date Consulted"
+                  disabled={lockConsultFields}
+                  className="h-12 w-full min-w-0 justify-start rounded-full px-4 font-medium"
+                  align="start"
+                />
+              </Field>
+
+              <Field
+                label="SR number"
+                htmlFor="srNumber"
+                error={errors.srNumber}
+                required
+                locked={lockConsultFields}
+                hint={
+                  lockConsultFields
+                    ? undefined
+                    : undefined
+                }
+              >
+                <Input
+                  id="srNumber"
+                  value={values.srNumber}
+                  onChange={(event) => onChange('srNumber', event.target.value)}
+                  placeholder="SR-001"
+                  disabled={lockConsultFields}
+                />
+              </Field>
+
+              <div className="sm:col-span-2">
+                <Field
+                  label="How they heard about us"
+                  htmlFor="resourceId"
+                  error={errors.resourceId}
+                  required
+                  locked={lockConsultFields}
+                  hint={
+                    lockConsultFields
+                      ? undefined
+                      : 'Where this inquiry came from.'
+                  }
+                >
+                  <Select
+                    id="resourceId"
+                    containerClassName="w-full sm:w-full"
+                    value={values.resourceId}
+                    onChange={(event) => setResource(event.target.value)}
+                    disabled={lockConsultFields || resourcesQuery.isLoading}
+                  >
+                    <option value="">Select resource...</option>
+                    {resourceOptions.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </Select>
+                </Field>
+              </div>
+
+              {isReferral ? (
+                <div className="space-y-3 rounded-3xl bg-canvas p-3.5 sm:col-span-2 sm:p-4">
+                  <Field
+                    label="Referred by"
+                    htmlFor="referralType"
+                    required
+                    locked={lockConsultFields}
+                    hint={
+                      lockConsultFields
+                        ? undefined
+                        : 'Is the referrer one of our students?'
+                    }
+                  >
+                    <SegmentedChoice
+                      id="referralType"
+                      label="Referred by"
+                      value={values.referralType}
+                      disabled={lockConsultFields}
+                      options={[
+                        { value: 'student', label: 'Our student' },
+                        { value: 'other', label: 'Someone else' },
+                      ]}
+                      onChange={setReferralType}
+                    />
+                  </Field>
+
+                  {values.referralType === 'student' ? (
+                    <Field
+                      label="Referring student"
+                      htmlFor="referralStudentId"
+                      error={errors.referralStudentId}
+                      required
+                    >
+                      <SearchableSelect
+                        id="referralStudentId"
+                        value={values.referralStudentId}
+                        options={referralStudentOptions}
+                        onChange={(next) => onChange('referralStudentId', next)}
+                        placeholder="Select student..."
+                        searchPlaceholder="Search by PIN or name..."
+                        emptyMessage="No students found"
+                        disabled={lockConsultFields || studentsQuery.isLoading}
+                      />
+                    </Field>
+                  ) : (
+                    <Field
+                      label="Referrer name"
+                      htmlFor="referralName"
+                      error={errors.referralName}
+                      required
+                    >
+                      <Input
+                        id="referralName"
+                        value={values.referralName}
+                        onChange={(event) =>
+                          onChange('referralName', event.target.value)
+                        }
+                        placeholder="Who referred this student?"
+                        disabled={lockConsultFields}
+                      />
+                    </Field>
+                  )}
+                </div>
+              ) : null}
+
+              <div className="sm:col-span-2">
+                <Field
+                  label="How they first came in"
+                  htmlFor="teleMarketing"
+                  error={errors.teleMarketing}
+                  required
+                  locked={lockConsultFields}
+                  hint={
+                    lockConsultFields
+                      ? undefined
+                      : 'Walk-in at the branch, or reached by phone.'
+                  }
+                >
+                  <SegmentedChoice
+                    id="teleMarketing"
+                    label="How they first came in"
+                    value={values.teleMarketing}
+                    disabled={lockConsultFields}
+                    options={TELE_MARKETING_OPTIONS}
+                    onChange={(next) => onChange('teleMarketing', next)}
+                  />
+                </Field>
+              </div>
+
+              {values.teleMarketing === 'TM' ? (
+                <div className="sm:col-span-2">
+                  <Field
+                    label="Invited by"
+                    htmlFor="teleMarketerId"
+                    error={errors.teleMarketerId}
+                    locked={lockConsultFields}
+                    hint={
+                      lockConsultFields
+                        ? undefined
+                        : 'The education counsellor who invited the guest earns the TM - Consult fee. Same as the education counsellor unless you pick someone else.'
+                    }
+                  >
+                    <SearchableSelect
+                      id="teleMarketerId"
+                      value={values.teleMarketerId || values.marketingId}
+                      options={counsellorOptions}
+                      onChange={(next) =>
+                        // Picking the counsellor again goes back to following them.
+                        onChange(
+                          'teleMarketerId',
+                          next === values.marketingId ? '' : next,
+                        )
+                      }
+                      placeholder="Same as education counsellor"
+                      searchPlaceholder="Search counsellors..."
+                      disabled={lockConsultFields || marketingsQuery.isLoading}
+                      emptyMessage="No education counsellors found"
+                    />
+                  </Field>
+                </div>
+              ) : null}
             </div>
           </FormSectionCard>
 

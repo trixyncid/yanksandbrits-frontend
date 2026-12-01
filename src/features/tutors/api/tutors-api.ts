@@ -38,6 +38,8 @@ function mapTutor(
     paidLeaveLeft: user.paidLeaveLeft,
     hasWorkingSchedule: scheduleTutorIds.has(user.id),
     employmentType: user.employmentType,
+    subjects: user.staffTypes,
+    branchName: user.branchName,
   }
 }
 

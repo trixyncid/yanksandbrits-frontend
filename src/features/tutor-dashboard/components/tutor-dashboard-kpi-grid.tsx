@@ -1,21 +1,13 @@
-import { Sparkles } from 'lucide-react'
+import { Gift } from 'lucide-react'
 
-import { formatCurrencyCompact } from '../../../shared/lib/currency'
-import { cn } from '../../../shared/lib/cn'
-import {
-  DashboardGauge,
-} from '../../admin/components/dashboard-charts'
-import { BRAND_CHART } from '../../admin/components/dashboard-palette'
+import { formatCurrencyAmount } from '../../../shared/lib/currency'
 import {
   DashboardCardHeader,
   DashboardPanel,
 } from '../../admin/components/dashboard-section'
 import type { TutorPerformanceMetrics } from '../types/tutor-dashboard'
 
-/**
- * The tutor dashboard's one dark card: progress toward the next session bonus
- * tier as a large ring, with the numbers behind it.
- */
+/** Session bonus in one sentence and one bar: how many classes until the next bonus. */
 export function TutorBonusCard({
   metrics,
   className,
@@ -24,68 +16,57 @@ export function TutorBonusCard({
   className?: string
 }) {
   const bonus = metrics.kpis.bonusProgress
-  const bonusPct = Math.min(Math.max(bonus.progressPct, 0), 100)
+  const noLevels = bonus.nextTierMin == null && bonus.currentTierMin == null
+  const topLevel = bonus.nextTierMin == null && bonus.currentTierMin != null
+  const target = bonus.nextTierMin ?? 0
+  const pct = topLevel
+    ? 100
+    : target > 0
+      ? Math.min(Math.round((bonus.sessionCount / target) * 100), 100)
+      : 0
 
-  const subtitle =
-    bonus.remaining > 0 && bonus.nextTierMin != null
-      ? `${bonus.remaining} more sessions to the next tier`
-      : bonus.nextTierMin == null && bonus.sessionCount > 0
-        ? 'You reached the top tier'
-        : 'Finish sessions to start earning a bonus'
+  const message = noLevels
+    ? 'No session bonus is set up for this pay period.'
+    : topLevel
+      ? 'Well done! You reached the highest bonus level.'
+      : `Finish ${bonus.remaining} more class${bonus.remaining === 1 ? '' : 'es'} to reach the next bonus level.`
 
   return (
-    <DashboardPanel
-      variant="dark"
-      className={cn('relative overflow-hidden', className)}
-    >
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -bottom-20 -left-16 size-56 rounded-full bg-brand-500/30 blur-3xl"
+    <DashboardPanel className={className}>
+      <DashboardCardHeader
+        title="Session bonus"
+        description="Extra pay for teaching more classes."
+        icon={<Gift className="size-4" />}
       />
-      <div className="relative flex h-full flex-col">
-        <DashboardCardHeader
-          inverted
-          title="Session bonus"
-          description={subtitle}
-          icon={<Sparkles className="size-4" />}
-        />
+      <p className="text-base font-semibold text-ink">{message}</p>
 
-        <div className="flex flex-1 items-center justify-center py-2">
-          <DashboardGauge
-            inverted
-            value={bonusPct}
-            size={176}
-            strokeWidth={16}
-            color={BRAND_CHART.brand300}
-            label="to next tier"
-          />
-        </div>
-
-        <dl className="mt-4 grid grid-cols-3 gap-2">
-          <div className="rounded-2xl bg-white/8 px-3 py-2.5">
-            <dt className="text-[11px] font-medium text-white/55">Sessions</dt>
-            <dd className="mt-0.5 text-sm font-bold tabular-nums">
+      {!noLevels ? (
+        <div className="mt-4">
+          <div className="flex items-baseline justify-between text-sm">
+            <span className="text-slate-600">Classes finished</span>
+            <span className="font-bold text-ink tabular-nums">
               {bonus.sessionCount}
-              {bonus.nextTierMin != null ? (
-                <span className="text-white/45">/{bonus.nextTierMin}</span>
-              ) : null}
-            </dd>
+              {!topLevel ? <span className="font-normal text-slate-500"> of {target}</span> : null}
+            </span>
           </div>
-          <div className="rounded-2xl bg-white/8 px-3 py-2.5">
-            <dt className="text-[11px] font-medium text-white/55">To go</dt>
-            <dd className="mt-0.5 text-sm font-bold tabular-nums">
-              {bonus.nextTierMin != null ? bonus.remaining : '—'}
-            </dd>
+          <div
+            className="mt-2 h-3 overflow-hidden rounded-full bg-brand-100"
+            role="progressbar"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={pct}
+            aria-label="Progress to the next bonus level"
+          >
+            <div className="h-full rounded-full bg-brand-500" style={{ width: `${pct}%` }} />
           </div>
-          <div className="rounded-2xl bg-white px-3 py-2.5 text-ink">
-            <dt className="text-[11px] font-medium text-slate-500">Earned</dt>
-            <dd className="mt-0.5 text-sm font-bold tabular-nums">
-              {bonus.bonusAmount > 0
-                ? formatCurrencyCompact(bonus.bonusAmount)
-                : '—'}
-            </dd>
-          </div>
-        </dl>
+        </div>
+      ) : null}
+
+      <div className="mt-5 flex items-center justify-between rounded-2xl bg-canvas/70 px-4 py-3">
+        <span className="text-sm text-slate-600">Bonus earned so far</span>
+        <span className="text-base font-bold text-ink tabular-nums">
+          {formatCurrencyAmount(bonus.bonusAmount)}
+        </span>
       </div>
     </DashboardPanel>
   )

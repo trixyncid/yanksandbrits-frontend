@@ -113,6 +113,20 @@ export function useLocksPaymentStatus() {
   )
 }
 
+/** A CRO with no other role: on prediction tests they only assign the General English tutor. */
+export function useIsCroOnly() {
+  const user = useAuthStore((state) => state.user)
+  if (!user || user.is_superuser || !hasAuthRole(user, 'cro')) return false
+  return ![
+    'branch-manager',
+    'manager',
+    'systemadmin',
+    'education-counsellor',
+    'finance',
+    'academic-leader',
+  ].some((code) => hasAuthRole(user, code))
+}
+
 /** CRO, branch manager, and system admin assign the General English tutor. */
 export function useCanAssignGeneralEnglishTutor() {
   const user = useAuthStore((state) => state.user)

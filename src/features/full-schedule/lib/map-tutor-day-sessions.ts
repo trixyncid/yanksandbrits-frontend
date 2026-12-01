@@ -14,6 +14,11 @@ export type TutorDaySession = {
   title: string
   subtitle: string
   classroom: string
+  /** Branch and room on their own, for tutors who teach in several branches. */
+  branch?: string
+  room?: string
+  /** Set for tutor-training sessions. */
+  isTraining?: boolean
   startTimeLabel: string
   endTimeLabel: string
   /** ISO start timestamp for ordering / “upcoming” filters. */
@@ -66,7 +71,7 @@ function formatClock(iso: string | null): string {
   if (Number.isNaN(hours)) return time
   const period = hours >= 12 ? 'pm' : 'am'
   const hour12 = hours % 12 === 0 ? 12 : hours % 12
-  return `${String(hour12).padStart(2, '0')}:${minutes} ${period}`
+  return `${hour12}:${minutes} ${period}`
 }
 
 function withAlpha(hex: string, alpha: number): string {
@@ -181,7 +186,7 @@ export function formatHourPill(hour: number): string {
   const minutes = Math.round((hour - whole) * 60)
   const period = whole >= 12 ? 'pm' : 'am'
   const hour12 = whole % 12 === 0 ? 12 : whole % 12
-  return `${String(hour12).padStart(2, '0')}:${String(minutes).padStart(2, '0')} ${period}`
+  return `${hour12}:${String(minutes).padStart(2, '0')} ${period}`
 }
 
 export function formatTutorHoursLabel(date: Date): string {

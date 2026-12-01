@@ -13,6 +13,7 @@ import { useInvalidateNavBadges } from '../../admin/hooks/use-nav-badges-query'
 import {
   useIsAcademicLeader,
   useIsProgramReviewer,
+  useModulePermissions,
 } from '../../auth/hooks/use-permissions'
 import {
   deletePredictionTest,
@@ -138,6 +139,8 @@ function PredictionTestEditForm({
     initialValues,
   })
   const hidePayment = useIsProgramReviewer()
+  // Only roles that may delete see the button (a CRO, for one, cannot).
+  const { canDelete } = useModulePermissions('predictionTests')
   const isAcademicLeader = useIsAcademicLeader()
 
   function handleDelete() {
@@ -234,7 +237,7 @@ function PredictionTestEditForm({
           onChange={form.updateField}
           onSubmit={form.submit}
           onCancel={form.cancel}
-          onDelete={handleDelete}
+          onDelete={canDelete ? handleDelete : undefined}
         />
       </div>
     </AdminShell>

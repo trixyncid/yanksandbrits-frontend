@@ -1,6 +1,6 @@
 import { useNavigate } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
-import { Pencil, Trash2 } from 'lucide-react'
+import { ArrowRight, Trash2 } from 'lucide-react'
 
 import { getApiErrorMessage } from '../../../shared/api/errors'
 import { requestDeleteConfirm } from '../../../shared/lib/delete-confirm-store'
@@ -25,16 +25,16 @@ export function StudentGroupActionsCell({
         <button
           type="button"
           aria-label={`Edit group ${group.groupName}`}
-          title="Edit group"
           onClick={() =>
             void navigate({
               to: '/student-groups/$groupId/edit',
               params: { groupId: group.id },
             })
           }
-          className="inline-flex size-9 items-center justify-center rounded-full bg-canvas text-ink transition hover:bg-ink hover:text-white"
+          className="inline-flex h-9 items-center justify-center gap-1.5 rounded-full bg-canvas px-3.5 text-sm font-semibold whitespace-nowrap text-ink transition hover:bg-ink hover:text-white"
         >
-          <Pencil className="size-3.5" />
+          Open
+          <ArrowRight className="size-3.5" aria-hidden />
         </button>
       </Can>
       <Can module="studentGroups" action="delete">

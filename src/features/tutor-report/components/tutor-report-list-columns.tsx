@@ -38,7 +38,22 @@ export const tutorReportListColumns: ColumnDef<TutorReportListItem>[] = [
         </div>
       </div>
     ),
+  },  {
+    accessorKey: 'totalSalary',
+    header: ({ column }) => (
+      <DataTableColumnHeader
+        column={column}
+        title="Total Pay"
+        align="center"
+      />
+    ),
+    cell: ({ row }) => (
+      <p className="text-center text-sm font-bold whitespace-nowrap text-ink tabular-nums">
+        {formatCurrency(row.original.totalSalary)}
+      </p>
+    ),
   },
+
   {
     accessorKey: 'workingDays',
     header: ({ column }) => (
@@ -141,23 +156,6 @@ export const tutorReportListColumns: ColumnDef<TutorReportListItem>[] = [
     cell: ({ row }) => (
       <p className="text-center text-xs font-medium text-slate-600 tabular-nums">
         {formatCurrency(row.original.bonusSalary)}
-      </p>
-    ),
-  },
-  {
-    accessorKey: 'totalSalary',
-    header: ({ column }) => (
-      <DataTableColumnHeader
-        column={column}
-        title="Total Pay"
-        align="center"
-      />
-    ),
-    cell: ({ row }) => (
-      <p className="text-center">
-        <span className="inline-flex rounded-full bg-ink px-3 py-1 text-xs font-bold text-white tabular-nums">
-          {formatCurrency(row.original.totalSalary)}
-        </span>
       </p>
     ),
   },
