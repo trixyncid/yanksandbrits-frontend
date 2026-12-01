@@ -66,6 +66,10 @@ export default function StudentListPage() {
     { ...EMPTY_FILTERS },
   )
   const hideCounsellorFilter = useIsRestrictedMarketing()
+  const columns = useMemo(
+    () => studentListColumns(!hideCounsellorFilter),
+    [hideCounsellorFilter],
+  )
   const counsellorsQuery = useMarketingOptionsQuery()
   const counsellorOptions = useMemo(
     () => [
@@ -168,7 +172,7 @@ export default function StudentListPage() {
               value: stat(allStudents.length),
               icon: GraduationCap,
               caption: loaded
-                ? `${withAccountCount} with a student app account`
+                ? `${withAccountCount} on the app`
                 : undefined,
               hint: 'Show all students',
               active: !statusFilter,
@@ -226,7 +230,7 @@ export default function StudentListPage() {
               title="Student Directory"
               description="Search, filter, and open any student record."
               totalLabel="students"
-              columns={studentListColumns}
+              columns={columns}
               data={students}
               searchPlaceholder="Search by name, PIN, email, or phone..."
               searchVariant="pill"

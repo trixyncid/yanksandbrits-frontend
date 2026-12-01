@@ -1,5 +1,5 @@
 import { useNavigate } from '@tanstack/react-router'
-import { ClipboardCheck, GraduationCap, Inbox, Plus } from 'lucide-react'
+import { ClipboardCheck, GraduationCap, Inbox, Plus, UserCheck } from 'lucide-react'
 import { useMemo } from 'react'
 
 import {
@@ -31,6 +31,9 @@ function filterProspectiveStudent(row: ProspectiveStudentListItem, search: strin
   return row.fullName.toLowerCase().includes(search)
 }
 
+const isReadyToEnroll = (lead: { canEnroll: boolean; isStudent: boolean }) =>
+  lead.canEnroll && !lead.isStudent
+
 type ProspectiveStudentListFilterState = {
   counsellorId: string
   /** Applied on the page only; the server filter stays the counsellor. */
@@ -44,6 +47,7 @@ const EMPTY_FILTERS: ProspectiveStudentListFilterState = {
 
 const STATUS_FILTER_OPTIONS = [
   { value: '', label: 'All' },
+  { value: 'ready', label: 'Ready to enroll' },
   { value: 'consult', label: 'Consult' },
   { value: 'prediction_test', label: 'Pre-Test' },
   { value: 'enrolled', label: 'Enrolled' },
@@ -57,6 +61,10 @@ export default function ProspectiveStudentListPage() {
     { ...EMPTY_FILTERS },
   )
   const hideCounsellorFilter = useIsRestrictedMarketing()
+  const columns = useMemo(
+    () => prospectiveStudentListColumns(!hideCounsellorFilter),
+    [hideCounsellorFilter],
+  )
   const counsellorsQuery = useMarketingOptionsQuery()
   const counsellorOptions = useMemo(
     () => [
@@ -87,12 +95,15 @@ export default function ProspectiveStudentListPage() {
   )
   const leads = useMemo(
     () =>
-      statusFilter
-        ? allLeads.filter((lead) => lead.status === statusFilter)
-        : allLeads,
+      statusFilter === 'ready'
+        ? allLeads.filter(isReadyToEnroll)
+        : statusFilter
+          ? allLeads.filter((lead) => lead.status === statusFilter)
+          : allLeads,
     [allLeads, statusFilter],
   )
   const loaded = studentsQuery.isSuccess
+  const readyCount = loaded ? allLeads.filter(isReadyToEnroll).length : '–'
   const countStatus = (status: string) =>
     loaded ? allLeads.filter((lead) => lead.status === status).length : '–'
   const setStatus = (status: string) =>
@@ -155,11 +166,21 @@ export default function ProspectiveStudentListPage() {
               onSelect: () => setStatus(''),
             },
             {
+              id: 'ready',
+              label: 'Ready to enroll',
+              value: readyCount,
+              icon: UserCheck,
+              caption: 'Payment plan in, not enrolled yet',
+              hint: 'Show leads ready to enroll',
+              active: statusFilter === 'ready',
+              onSelect: () => setStatus(statusFilter === 'ready' ? '' : 'ready'),
+            },
+            {
               id: 'prediction-test',
               label: 'Pre-Test',
               value: countStatus('prediction_test'),
               icon: ClipboardCheck,
-              caption: 'Waiting on a prediction test',
+              caption: 'Taking the prediction test',
               hint: 'Show leads at the pre-test stage',
               active: statusFilter === 'prediction_test',
               onSelect: () => setStatus('prediction_test'),
@@ -206,9 +227,9 @@ export default function ProspectiveStudentListPage() {
             <DataTable
               variant="soft"
               title="Leads"
-              description="Search by name, then filter by stage or counsellor."
+              description="Each lead shows its next step. Use the button on the right to move it forward."
               totalLabel="leads"
-              columns={prospectiveStudentListColumns}
+              columns={columns}
               data={leads}
               searchPlaceholder="Search by student name..."
               searchVariant="pill"

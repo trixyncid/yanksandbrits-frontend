@@ -89,6 +89,11 @@ export function canAccessRoute(
     return Boolean(user.is_superuser) || isTutorUser(user)
   }
 
+  // Tutors see their own schedule (tutor portal data) without a page grant.
+  if (pathname === '/full-schedule' && isTutorUser(user)) {
+    return true
+  }
+
   // Personal finance dashboard — finance role only (superusers can preview).
   if (
     pathname === '/finance-dashboard' ||

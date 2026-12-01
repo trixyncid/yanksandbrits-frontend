@@ -17,18 +17,10 @@ export function allocationStage(
 
 /** Short status label shown in lists and headers. */
 export const ALLOCATION_STAGE_LABEL: Record<AllocationStage, string> = {
-  awaiting: 'Awaiting approval',
-  approved: 'Approved',
-  tutors: 'Tutors assigned',
-  assigned: 'Programs assigned',
-}
-
-/** A plainer second line for people who don't know the workflow. */
-export const ALLOCATION_STAGE_HINT: Record<AllocationStage, string> = {
-  awaiting: 'Needs a branch manager',
+  awaiting: 'Needs approval',
   approved: 'Needs tutors',
-  tutors: 'Ready to assign program',
-  assigned: 'Classes running',
+  tutors: 'Ready to hand over',
+  assigned: 'Running',
 }
 
 export const ALLOCATION_STAGE_TONE: Record<
@@ -39,4 +31,28 @@ export const ALLOCATION_STAGE_TONE: Record<
   approved: { pill: 'bg-brand-50 text-brand-700', dot: 'bg-brand-500' },
   tutors: { pill: 'bg-sky-50 text-sky-700', dot: 'bg-sky-500' },
   assigned: { pill: 'bg-emerald-50 text-emerald-700', dot: 'bg-emerald-500' },
+}
+
+/** Who acts at each stage, in plain words. */
+export const ALLOCATION_STAGE_OWNER: Record<AllocationStage, string> = {
+  awaiting: 'Branch manager approves',
+  approved: 'Academic leader picks tutors',
+  tutors: 'Counsellor hands over to students',
+  assigned: 'Classes are running',
+}
+
+/** What the person looking at the list is allowed to do in the hand-off. */
+export type AllocationViewer = {
+  canApprove: boolean
+  canPickTutors: boolean
+  canHandOver: boolean
+}
+
+/** True when the next step on this class is one the viewer does. */
+export function isViewersTurn(stage: AllocationStage, viewer: AllocationViewer) {
+  return (
+    (stage === 'awaiting' && viewer.canApprove) ||
+    (stage === 'approved' && viewer.canPickTutors) ||
+    (stage === 'tutors' && viewer.canHandOver)
+  )
 }

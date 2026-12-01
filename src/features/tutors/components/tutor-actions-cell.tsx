@@ -1,6 +1,6 @@
 import { useNavigate } from '@tanstack/react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { CalendarClock, Eye, Trash2 } from 'lucide-react'
+import { ArrowRight, CalendarClock, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 
 import { getApiErrorMessage } from '../../../shared/api/errors'
@@ -27,16 +27,20 @@ export function TutorActionsCell({ tutor }: { tutor: TutorListItem }) {
 
   return (
     <div className="flex items-center justify-center gap-2">
-      <RowActionButton
-        label={`View ${tutor.fullName}`}
-        icon={Eye}
+      <button
+        type="button"
+        aria-label={`Open ${tutor.fullName}`}
         onClick={() =>
           void navigate({
             to: '/tutors/$tutorId',
             params: { tutorId: tutor.id },
           })
         }
-      />
+        className="inline-flex h-9 items-center gap-1.5 rounded-full bg-canvas px-3.5 text-sm font-semibold text-ink transition hover:bg-ink hover:text-white"
+      >
+        Open
+        <ArrowRight className="size-3.5" aria-hidden />
+      </button>
       <Can module="users" action="change">
         <RowActionButton
           label={

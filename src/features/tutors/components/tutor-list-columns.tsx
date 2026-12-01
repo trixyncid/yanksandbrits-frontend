@@ -18,7 +18,8 @@ import { TutorActionsCell } from './tutor-actions-cell'
 export const tutorListColumns: ColumnDef<TutorListItem>[] = [
   {
     id: 'tutorDetail',
-    accessorFn: (row) => `${row.pin} ${row.fullName} ${row.email}`,
+    accessorFn: (row) =>
+      `${row.pin} ${row.fullName} ${row.email} ${row.subjects.join(' ')} ${row.branchName ?? ''}`,
     header: ({ column }) => (
       <DataTableColumnHeader column={column} title="Tutor" />
     ),
@@ -29,13 +30,13 @@ export const tutorListColumns: ColumnDef<TutorListItem>[] = [
         pin={row.original.pin}
         muted={!row.original.isActive}
         lines={[
-          row.original.email,
           [
-            row.original.phone,
-            row.original.gender === 'male' ? 'Male' : 'Female',
+            row.original.subjects.join(', ') || 'No subject set',
+            row.original.branchName,
           ]
             .filter(Boolean)
             .join(' · '),
+          row.original.email,
         ]}
       />
     ),

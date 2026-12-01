@@ -16,9 +16,11 @@ import {
   TutorAllocationListLoadingState,
 } from '../components/tutor-allocation-list-states'
 import { useTutorAllocationsQuery } from '../hooks/use-tutor-allocations-query'
+import { useAllocationViewer } from '../hooks/use-allocation-viewer'
 import {
   ALLOCATION_STAGE_LABEL,
   allocationStage,
+  isViewersTurn,
   type AllocationStage,
 } from '../lib/allocation-status'
 import { programLabel } from '../lib/programs'
@@ -59,8 +61,10 @@ function filterAllocation(row: TutorAllocationListItem, search: string) {
   return haystack.includes(search)
 }
 
+type StageFilter = AllocationStage | 'mine' | ''
+
 type AllocationListFilterState = {
-  stage: AllocationStage | ''
+  stage: StageFilter
   classType: string
 }
 
@@ -68,6 +72,7 @@ const EMPTY_FILTERS: AllocationListFilterState = { stage: '', classType: '' }
 
 const STAGE_FILTER_OPTIONS = [
   { value: '', label: 'All' },
+  { value: 'mine', label: 'Your turn' },
   ...(Object.keys(ALLOCATION_STAGE_LABEL) as AllocationStage[]).map(
     (stage) => ({ value: stage, label: ALLOCATION_STAGE_LABEL[stage] }),
   ),
@@ -81,6 +86,8 @@ const CLASS_TYPE_FILTER_OPTIONS = [
 
 export default function TutorAllocationListPage() {
   const navigate = useNavigate()
+  const viewer = useAllocationViewer()
+  const columns = useMemo(() => tutorAllocationListColumns(viewer), [viewer])
   const allocationsQuery = useTutorAllocationsQuery()
   const [filters, setFilters] = useSessionState<AllocationListFilterState>(
     'list-filters:tutor-allocations',
@@ -94,7 +101,9 @@ export default function TutorAllocationListPage() {
   const allocations = useMemo(
     () =>
       allAllocations.filter((allocation) => {
-        if (filters.stage && allocationStage(allocation) !== filters.stage) {
+        const stage = allocationStage(allocation)
+        if (filters.stage === 'mine' && !isViewersTurn(stage, viewer)) return false
+        if (filters.stage && filters.stage !== 'mine' && stage !== filters.stage) {
           return false
         }
         if (filters.classType && allocation.classType !== filters.classType) {
@@ -102,9 +111,14 @@ export default function TutorAllocationListPage() {
         }
         return true
       }),
-    [allAllocations, filters.stage, filters.classType],
+    [allAllocations, filters.stage, filters.classType, viewer],
   )
   const loaded = allocationsQuery.isSuccess
+  const yourTurn = loaded
+    ? allAllocations.filter((allocation) =>
+        isViewersTurn(allocationStage(allocation), viewer),
+      ).length
+    : '–'
   const countStage = (stage: AllocationStage) =>
     loaded
       ? allAllocations.filter(
@@ -121,7 +135,7 @@ export default function TutorAllocationListPage() {
         onChange={(stage) =>
           setFilters((current) => ({
             ...current,
-            stage: stage as AllocationStage | '',
+            stage: stage as StageFilter,
           }))
         }
         options={STAGE_FILTER_OPTIONS}
@@ -151,10 +165,10 @@ export default function TutorAllocationListPage() {
     <AdminShell mainClassName="px-3 pb-6 sm:px-5">
       <div className="space-y-3">
         <TutorAllocationHero
-          total={loaded ? allAllocations.length : '–'}
+          yourTurn={yourTurn}
           awaiting={countStage('awaiting')}
           needTutors={countStage('approved')}
-          assigned={countStage('assigned')}
+          readyToHandOver={countStage('tutors')}
           stageFilter={filters.stage}
           onFilter={(stage) => setFilters({ stage, classType: '' })}
           onAdd={openCreate}
@@ -176,9 +190,9 @@ export default function TutorAllocationListPage() {
             <DataTable
               variant="soft"
               title="Classes"
-              description="Open a class to approve it, assign tutors, or hand the program to its students."
+              description="Each class goes through 3 steps: approve, choose tutors, hand over to students. Open a class to do your step."
               totalLabel="classes"
-              columns={tutorAllocationListColumns}
+              columns={columns}
               data={allocations}
               searchPlaceholder="Search by student, PIN or program..."
               searchVariant="pill"

@@ -248,7 +248,7 @@ export const studentPaymentListColumns: ColumnDef<StudentPaymentListItem>[] = [
   {
     id: 'actions',
     enableSorting: false,
-    size: 120,
+    size: 170,
     meta: { sticky: 'right' },
     header: () => (
       <span className="block text-center text-[11px] font-semibold tracking-[0.12em] text-slate-400 uppercase">

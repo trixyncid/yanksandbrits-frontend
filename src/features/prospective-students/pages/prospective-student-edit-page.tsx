@@ -12,17 +12,20 @@ import { Button } from '../../../shared/components/ui/button'
 import { requestDeleteConfirm } from '../../../shared/lib/delete-confirm-store'
 import { notify } from '../../../shared/lib/notify'
 import { AdminShell } from '../../admin/components/admin-shell'
+import { useModulePermissions } from '../../auth/hooks/use-permissions'
 import {
   deleteProspectiveStudent,
   prospectiveStudentToFormValues,
 } from '../api/prospective-students-api'
 import { prospectiveStudentQueryKeys } from '../api/prospective-student-query-keys'
 import { ResponseStudentsPanel } from '../components/extra-students'
+import { LeadNextStepCard } from '../components/lead-next-step-card'
 import { LeadStatusPill } from '../components/lead-status-pill'
 import { ProspectiveStudentForm } from '../components/prospective-student-form'
 import { useProspectiveStudentForm } from '../hooks/use-prospective-student-form'
 import { useProspectiveStudentQuery } from '../hooks/use-prospective-student-query'
 import type {
+  ProspectiveStudentListItem,
   ProspectiveStudentFormValues,
   ProspectiveStudentStatus,
 } from '../types/prospective-student'
@@ -81,6 +84,7 @@ export default function ProspectiveStudentEditPage() {
 
   return (
     <ProspectiveStudentEditForm
+      lead={student}
       prospectiveStudentId={student.id}
       fullName={student.fullName}
       status={student.status}
@@ -98,6 +102,7 @@ export default function ProspectiveStudentEditPage() {
 }
 
 function ProspectiveStudentEditForm({
+  lead,
   prospectiveStudentId,
   fullName,
   status,
@@ -106,6 +111,7 @@ function ProspectiveStudentEditForm({
   responseStudents,
   meta,
 }: {
+  lead: ProspectiveStudentListItem
   prospectiveStudentId: string
   fullName: string
   status: ProspectiveStudentStatus
@@ -121,6 +127,8 @@ function ProspectiveStudentEditForm({
 }) {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
+  // Counsellors can't delete leads, so they don't get the button.
+  const { canDelete } = useModulePermissions('prospectiveStudents')
   const form = useProspectiveStudentForm({
     mode: 'edit',
     prospectiveStudentId,
@@ -171,6 +179,7 @@ function ProspectiveStudentEditForm({
           pattern="ribbons"
           badge={<LeadStatusPill status={status} className="bg-white" />}
         />
+        <LeadNextStepCard lead={lead} />
 
         <ProspectiveStudentForm
           mode="edit"
@@ -181,7 +190,7 @@ function ProspectiveStudentEditForm({
           onChange={form.updateField}
           onSubmit={form.submit}
           onCancel={form.cancel}
-          onDelete={handleDelete}
+          onDelete={canDelete ? handleDelete : undefined}
           afterStudentSection={
             <ResponseStudentsPanel
               currentId={prospectiveStudentId}

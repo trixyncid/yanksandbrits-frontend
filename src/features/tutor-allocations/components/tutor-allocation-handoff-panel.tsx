@@ -41,7 +41,7 @@ function AssignProgramControl({
       <div className="mt-3 flex flex-wrap gap-2">
         <Button size="sm" disabled={isAssigning} onClick={onAssign}>
           <Check className="size-3.5" />
-          {isAssigning ? 'Assigning...' : 'Assign Program to Student'}
+          {isAssigning ? 'Giving program...' : 'Give program to students'}
         </Button>
         <Button
           size="sm"
@@ -60,7 +60,7 @@ function AssignProgramControl({
       onClick={() => setConfirmingAssign(true)}
     >
       <Send className="size-4" />
-      Assign Program to Student
+      Give program to students
     </button>
   )
 }
@@ -99,7 +99,7 @@ export function TutorAllocationHandoffPanel({
         </div>
         <div className="min-w-0">
           <h3 className="text-sm font-bold text-emerald-900">
-            Step 3 · Programs assigned
+            Handed over to students
           </h3>
           <p className="mt-0.5 text-sm text-emerald-900/75">
             {detail} Each student has the program and sessions from this
@@ -151,7 +151,7 @@ export function TutorAllocationHandoffPanel({
                     : 'text-[11px] font-bold tracking-[0.14em] text-brand-600 uppercase'
                 }
               >
-                {canAssign ? 'Step 3 · Your turn' : 'Step 2 · Complete'}
+                {canAssign ? 'Your turn' : 'Tutors chosen'}
               </p>
               <h3
                 className={
@@ -195,7 +195,7 @@ export function TutorAllocationHandoffPanel({
         </div>
         <div className="min-w-0">
           <p className="text-[11px] font-bold tracking-[0.14em] text-slate-400 uppercase">
-            Step 2 · Tutors
+            Tutors
           </p>
           <h3 className="mt-0.5 text-base font-bold text-ink">
             {canAssign ? 'Waiting for tutors' : 'Tutors needed'}

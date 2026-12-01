@@ -206,7 +206,8 @@ export function TutorAllocationForm({
     canEditSchedule || (isAcademicLeader && mode === 'edit' && approved)
   const canEditTutors =
     isSystemAdmin || (isAcademicLeader && mode === 'edit' && approved)
-  const canEditMembers = canEditSchedule || isSystemAdmin || isAcademicLeader
+  // Counsellors look after the students; academic leaders only read them.
+  const canEditMembers = canEditSchedule || isSystemAdmin
   // Section notes are for managers, academic leaders, and system admins only.
   const canSeeSectionNotes = isSystemAdmin || isManager || isAcademicLeader
   const noteHint = canSeeSectionNotes ? ', and a note' : ''
@@ -595,12 +596,14 @@ export function TutorAllocationForm({
   const showGeneralEnglish = isGeneralEnglishCourse(selectedProgramCourse)
 
   return (
-    <form className="space-y-4" onSubmit={(event) => void handleSubmit(event)}>
+    <form className="flex flex-col gap-4" onSubmit={(event) => void handleSubmit(event)}>
       <FormSectionCard
         icon={Users}
         title="Who is in this class"
         description={
-          showComputerScience
+          !canEditMembers
+            ? "The student's counsellor manages who is in this class. You can see the students here, but not change them."
+            : showComputerScience
             ? 'Pick the program first, then one student for a private class, or two to four students who share the same tutors and schedule.'
             : 'Pick the program first, then one student for a private class, or two to four students who share the same tutors and schedule. Only enrolled students with a prediction test for this program are listed.'
         }
@@ -793,6 +796,8 @@ export function TutorAllocationForm({
       {values.program ? (
         <FormSectionCard
           icon={ClipboardCheck}
+          // Picking tutors is the academic leader's whole job here, so it goes first.
+          className={canEditTutors && !canEditSchedule ? 'order-first' : undefined}
           title="Programs & tutors"
           description={
             canEditSessions && !canEditTutors
@@ -1541,10 +1546,25 @@ function SectionNoteField({
   readOnly: boolean
   onChange: (value: string) => void
 }) {
+  const [open, setOpen] = useState(false)
   if (hidden || (readOnly && !value.trim())) return null
+  // An empty note stays a small link, so the table isn't a wall of empty boxes.
+  if (!readOnly && !value.trim() && !open) {
+    return (
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs font-semibold text-brand-700 hover:bg-brand-50 focus-visible:ring-2 focus-visible:ring-brand-300 focus-visible:outline-none"
+      >
+        + Add a note
+      </button>
+    )
+  }
   return (
     <div>
-      <p className="mb-1 text-[11px] font-medium text-slate-400">Note</p>
+      <label htmlFor={id} className="mb-1 block text-[11px] font-medium text-slate-500">
+        Note
+      </label>
       {readOnly ? (
         <p className="text-sm whitespace-pre-wrap text-slate-700">{value}</p>
       ) : (
@@ -1552,6 +1572,7 @@ function SectionNoteField({
           id={id}
           value={value}
           rows={2}
+          autoFocus={open && !value}
           placeholder="Optional note for this section"
           onChange={(event) => onChange(event.target.value)}
         />

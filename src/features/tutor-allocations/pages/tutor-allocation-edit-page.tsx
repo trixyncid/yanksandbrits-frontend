@@ -23,6 +23,8 @@ import {
 } from '../api/tutor-allocations-api'
 import { tutorAllocationQueryKeys } from '../api/tutor-allocation-query-keys'
 import { AllocationStagePill } from '../components/allocation-stage-pill'
+import { AllocationSteps } from '../components/allocation-steps'
+import { useAllocationViewer } from '../hooks/use-allocation-viewer'
 import { TutorAllocationApprovalPanel } from '../components/tutor-allocation-approval-panel'
 import { TutorAllocationHandoffPanel } from '../components/tutor-allocation-handoff-panel'
 import { TutorAllocationForm } from '../components/tutor-allocation-form'
@@ -120,6 +122,7 @@ function TutorAllocationEditForm({
   const queryClient = useQueryClient()
   const canApprove = useCanApproveTutorAllocation()
   const canAssign = useCanAssignAllocatedPrograms()
+  const viewer = useAllocationViewer()
   const { canDelete } = useModulePermissions('tutorAllocations')
   const [current, setCurrent] = useState(allocation)
   const [isApproving, setIsApproving] = useState(false)
@@ -251,18 +254,22 @@ function TutorAllocationEditForm({
           pattern="ribbons"
           badge={<AllocationStagePill stage={allocationStage(current)} />}
         />
-        <TutorAllocationApprovalPanel
-          allocation={current}
-          canApprove={canApprove}
-          isApproving={isApproving}
-          onApprove={() => void handleApprove()}
-        />
-        <TutorAllocationHandoffPanel
-          allocation={current}
-          canAssign={canAssign}
-          isAssigning={isAssigning}
-          onAssign={() => void handleAssign()}
-        />
+        <AllocationSteps allocation={current} viewer={viewer} />
+        {current.approved ? (
+          <TutorAllocationHandoffPanel
+            allocation={current}
+            canAssign={canAssign}
+            isAssigning={isAssigning}
+            onAssign={() => void handleAssign()}
+          />
+        ) : (
+          <TutorAllocationApprovalPanel
+            allocation={current}
+            canApprove={canApprove}
+            isApproving={isApproving}
+            onApprove={() => void handleApprove()}
+          />
+        )}
         <TutorAllocationForm
           mode="edit"
           values={form.values}

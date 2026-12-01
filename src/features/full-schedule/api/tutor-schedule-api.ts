@@ -22,6 +22,8 @@ export type TutorPortalScheduleDto = {
   program_text_color?: string | null
   classroom: number | null
   classroom_name: string | null
+  /** Branch of the room — tutors teach across branches. */
+  branch_name?: string | null
   student: number | null
   student_name: string | null
   student_group: number | null
@@ -55,7 +57,7 @@ const STATUS_FALLBACK: Record<
   },
 }
 
-function jakartaHourFromIso(iso: string | null | undefined): number {
+export function jakartaHourFromIso(iso: string | null | undefined): number {
   if (!iso) return 0
   const parts = new Intl.DateTimeFormat('en-GB', {
     timeZone: 'Asia/Jakarta',
@@ -133,7 +135,14 @@ export function mapTutorPortalSchedules(
         tutorId: '',
         title: row.program_title?.trim() || row.description?.trim() || 'Class',
         subtitle,
-        classroom: row.classroom_name?.trim() || '—',
+        branch: row.branch_name?.trim() || undefined,
+        room: row.classroom_name?.trim() || undefined,
+        isTraining: Boolean(row.training_role),
+        // Where: branch first, since a tutor may teach in several branches.
+        classroom:
+          [row.branch_name?.trim(), row.classroom_name?.trim()]
+            .filter(Boolean)
+            .join(' · ') || '—',
         startTimeLabel: formatJakartaClock(row.start_time),
         endTimeLabel: formatJakartaClock(row.end_time),
         startAt: row.start_time,
@@ -167,11 +176,17 @@ export async function fetchTutorSchedulesRange(
   start: string,
   end: string,
 ): Promise<TutorDaySession[]> {
-  const { data } = await httpClient.get<
-    ApiSuccessEnvelope<TutorPortalScheduleDto[]>
-  >(tutorPortalPath('/schedules'), {
-    params: { start, end, page_size: 100 },
-  })
+  // The API caps a page at 100; a busy month can have more, so read every page.
+  const rows: TutorPortalScheduleDto[] = []
+  for (let page = 1; ; page += 1) {
+    const { data } = await httpClient.get<
+      ApiSuccessEnvelope<TutorPortalScheduleDto[]>
+    >(tutorPortalPath('/schedules'), {
+      params: { start, end, page, page_size: 100 },
+    })
+    rows.push(...(data.data ?? []))
+    if (!data.meta?.next || page >= 20) break
+  }
 
-  return mapTutorPortalSchedules(data.data ?? [])
+  return mapTutorPortalSchedules(rows)
 }

@@ -25,7 +25,9 @@ import type {
 import { formatTimeRange, type ScheduleBucket } from '../lib/schedule-days'
 
 function plural(count: number, word: string) {
-  return `${count} ${word}${count === 1 ? '' : 's'}`
+  // "class" → "classes", not "classs".
+  const many = /(s|x|ch|sh)$/.test(word) ? `${word}es` : `${word}s`
+  return `${count} ${count === 1 ? word : many}`
 }
 
 const ATTENTION: Record<

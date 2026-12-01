@@ -32,13 +32,13 @@ export const prospectiveStudentFormSchema = z
     ]),
     srNumber: z.string().trim().min(1, 'SR number is required.'),
     date: z.string().trim().min(1, 'Date consulted is required.'),
-    resourceId: z.string().min(1, 'Select a resource.'),
+    resourceId: z.string().min(1, 'Choose how they heard about us.'),
     isReferral: z.boolean(),
     referralType: z.enum(['student', 'other']),
     referralStudentId: z.string(),
     referralName: z.string(),
     teleMarketing: z.enum(['WI', 'TM'], {
-      message: 'Select telemarketing.',
+      message: 'Choose walk-in or telemarketing.',
     }),
     age: z
       .string()

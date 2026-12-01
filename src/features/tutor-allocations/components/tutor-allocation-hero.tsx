@@ -1,8 +1,8 @@
 import {
-  CircleCheckBig,
+  BellRing,
   Hourglass,
-  Layers,
   Plus,
+  Send,
   UserRoundSearch,
 } from 'lucide-react'
 
@@ -14,39 +14,44 @@ import {
 import { Can } from '../../auth/components/can'
 import type { AllocationStage } from '../lib/allocation-status'
 
+type StageFilter = AllocationStage | 'mine' | ''
+
 export function TutorAllocationHero({
-  total,
+  yourTurn,
   awaiting,
   needTutors,
-  assigned,
+  readyToHandOver,
   stageFilter,
   onFilter,
   onAdd,
 }: {
-  total: number | string
+  yourTurn: number | string
   awaiting: number | string
   needTutors: number | string
-  assigned: number | string
-  stageFilter: AllocationStage | ''
-  onFilter: (stage: AllocationStage | '') => void
+  readyToHandOver: number | string
+  stageFilter: StageFilter
+  onFilter: (stage: StageFilter) => void
   onAdd: () => void
 }) {
+  // Tapping the card that is already on clears the filter.
+  const toggle = (stage: StageFilter) => onFilter(stageFilter === stage ? '' : stage)
   return (
     <PageHero
       eyebrow="Academics"
       title="Tutor Allocation"
-      description="Each class moves from approval, to tutors, to the program being assigned to its students. New classes stay hidden from academic leaders until a branch manager or system admin approves them."
+      description="Each class goes through 3 steps: a branch manager approves it, an academic leader chooses tutors, then the counsellor hands it over to the students."
       theme="harbor"
       pattern="ribbons"
       stats={[
         {
-          id: 'all',
-          label: 'Classes',
-          value: total,
-          icon: Layers,
-          hint: 'Show all classes',
-          active: !stageFilter,
-          onSelect: () => onFilter(''),
+          id: 'mine',
+          label: 'Your turn',
+          value: yourTurn,
+          icon: BellRing,
+          caption: 'Classes waiting for you',
+          hint: 'Show classes waiting for you',
+          active: stageFilter === 'mine',
+          onSelect: () => toggle('mine'),
         },
         {
           id: 'awaiting',
@@ -54,29 +59,29 @@ export function TutorAllocationHero({
           value: awaiting,
           icon: Hourglass,
           caption: 'Waiting for a branch manager',
-          hint: 'Show classes awaiting approval',
+          hint: 'Show classes waiting for approval',
           active: stageFilter === 'awaiting',
-          onSelect: () => onFilter('awaiting'),
+          onSelect: () => toggle('awaiting'),
         },
         {
           id: 'approved',
           label: 'Need tutors',
           value: needTutors,
           icon: UserRoundSearch,
-          caption: 'Approved, tutors not set',
-          hint: 'Show approved classes that still need tutors',
+          caption: 'Waiting for an academic leader',
+          hint: 'Show classes that still need tutors',
           active: stageFilter === 'approved',
-          onSelect: () => onFilter('approved'),
+          onSelect: () => toggle('approved'),
         },
         {
-          id: 'assigned',
-          label: 'Running',
-          value: assigned,
-          icon: CircleCheckBig,
-          caption: 'Program assigned to students',
-          hint: 'Show classes with programs assigned',
-          active: stageFilter === 'assigned',
-          onSelect: () => onFilter('assigned'),
+          id: 'tutors',
+          label: 'Ready to hand over',
+          value: readyToHandOver,
+          icon: Send,
+          caption: 'Waiting for the counsellor',
+          hint: 'Show classes ready to hand over',
+          active: stageFilter === 'tutors',
+          onSelect: () => toggle('tutors'),
         },
       ]}
       spotlight={

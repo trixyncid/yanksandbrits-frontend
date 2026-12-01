@@ -2,6 +2,7 @@ import {
   CircleDollarSign,
   ClipboardCheck,
   ImagePlus,
+  Info,
   ListChecks,
   Lock,
   PenLine,
@@ -44,6 +45,7 @@ import {
 import {
   useAuthUser,
   useCanAssignGeneralEnglishTutor,
+  useIsCroOnly,
   useCanEditApprovedPayment,
   useIsAcademicLeader,
   useIsProgramReviewer,
@@ -388,7 +390,9 @@ export function PredictionTestForm({
     values.generalEnglishTutorId !== '' &&
     values.generalEnglishTutorId === String(authUser.id)
   const canAssignGeneralEnglishTutor = useCanAssignGeneralEnglishTutor()
-  const hidePayment = isProgramReviewer
+  // A CRO only picks the General English test tutor; the rest is read-only.
+  const isCroOnly = useIsCroOnly()
+  const hidePayment = isProgramReviewer || isCroOnly
   const stagedPreviewUrls = useObjectUrls(values.paymentProofFiles)
 
   const selectedStudentCourse = useMemo(() => {
@@ -410,6 +414,7 @@ export function PredictionTestForm({
     !isAcademicLeader &&
     (isEducationCounsellor || isBranchManager)
   const scoresReadOnly =
+    isCroOnly ||
     generalEnglishScoresViewOnly ||
     (isProgramReviewer &&
       !isAssignedPredictionTutor &&
@@ -829,6 +834,14 @@ export function PredictionTestForm({
 
   return (
     <form className="space-y-3" onSubmit={handleSubmit} noValidate>
+      {isCroOnly ? (
+        <p className="flex items-start gap-2 rounded-[1.75rem] bg-brand-50 px-5 py-4 text-sm text-brand-900">
+          <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
+          {isGeneralEnglishCourse(selectedStudentCourse)
+            ? 'Your part here is choosing the General English test tutor. Scores, notes and the fee are handled by the counsellor and Finance.'
+            : 'You can view this test. Only General English tests need you: there you choose the test tutor.'}
+        </p>
+      ) : null}
       <div className="grid items-start gap-3 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="min-w-0 space-y-3">
       {mode === 'create' ? (
@@ -851,7 +864,7 @@ export function PredictionTestForm({
               onChange={handleStudentChange}
               placeholder="Select student..."
               searchPlaceholder="Search by student name..."
-              disabled={studentsQuery.isLoading || isProgramReviewer}
+              disabled={studentsQuery.isLoading || isProgramReviewer || isCroOnly}
               emptyMessage="No prospective students found"
             />
           </Field>
@@ -990,7 +1003,7 @@ export function PredictionTestForm({
         </div>
           </>
         )}
-        {!isProgramReviewer ? (
+        {!isProgramReviewer && !isCroOnly ? (
           <div className="border-t border-slate-100 pt-4">
             <Field
               label="Notes"

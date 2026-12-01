@@ -26,8 +26,15 @@ export type DayScheduleRow = {
   program_text_color?: string | null
   classroom_id: number | null
   classroom: string | null
+  /** Branch the session is in, and the tutor's home branch (cross-branch teaching). */
+  branch_id?: number | null
+  branch?: string | null
   tutor_id: number | null
   tutor: string | null
+  /** Tutor's mobile number (international form), for WhatsApp. */
+  tutor_phone?: string | null
+  tutor_branch_id?: number | null
+  tutor_branch?: string | null
   student_id: number | null
   student: string | null
   student_group_id: number | null
@@ -277,6 +284,17 @@ export async function fetchDaySchedule(
     rows,
     ...mapped,
   }
+}
+
+/** Every branch's sessions for one day (academic leaders and all-branch staff). */
+export async function fetchAllBranchesDaySchedule(
+  date: string,
+): Promise<DayScheduleRow[]> {
+  const { data } = await httpClient.get<ApiSuccessEnvelope<DayScheduleRow[]>>(
+    adminPath('/class-schedules/day'),
+    { params: { schedule_date: date, branch: 'all' } },
+  )
+  return data.data ?? []
 }
 
 export async function fetchClassSchedule(id: string): Promise<ScheduleDetail> {

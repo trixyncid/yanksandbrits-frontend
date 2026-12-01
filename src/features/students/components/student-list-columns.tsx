@@ -21,7 +21,26 @@ function formatEnrollmentDate(value: string) {
   }).format(parseISO(value))
 }
 
-export const studentListColumns: ColumnDef<StudentListItem>[] = [
+const counsellorColumn: ColumnDef<StudentListItem> = {
+    accessorKey: 'counsellor',
+    header: ({ column }) => (
+      <DataTableColumnHeader
+        column={column}
+        title="Education Counsellor"
+        align="center"
+      />
+    ),
+    cell: ({ row }) => (
+      <p className="text-center text-xs font-medium text-slate-600">
+        {row.original.counsellor || '—'}
+      </p>
+    ),
+  }
+
+/** Counsellors only see their own students, so the counsellor column is dropped for them. */
+export const studentListColumns = (
+  showCounsellor: boolean,
+): ColumnDef<StudentListItem>[] => [
   {
     id: 'studentDetail',
     accessorFn: (row) =>
@@ -94,21 +113,8 @@ export const studentListColumns: ColumnDef<StudentListItem>[] = [
       </p>
     ),
   },
-  {
-    accessorKey: 'counsellor',
-    header: ({ column }) => (
-      <DataTableColumnHeader
-        column={column}
-        title="Education Counsellor"
-        align="center"
-      />
-    ),
-    cell: ({ row }) => (
-      <p className="text-center text-xs font-medium text-slate-600">
-        {row.original.counsellor || '—'}
-      </p>
-    ),
-  },
+  ...(showCounsellor ? [counsellorColumn] : []),
+
   {
     accessorKey: 'enrollmentDate',
     header: ({ column }) => (
@@ -140,7 +146,7 @@ export const studentListColumns: ColumnDef<StudentListItem>[] = [
   {
     id: 'actions',
     enableSorting: false,
-    size: 148,
+    size: 190,
     meta: { sticky: 'right' },
     header: () => (
       <span className="block text-center text-[11px] font-semibold tracking-[0.12em] text-slate-400 uppercase">
