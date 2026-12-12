@@ -89,12 +89,15 @@ type UseProspectiveStudentFormOptions = {
   mode: 'create' | 'edit'
   prospectiveStudentId?: string
   initialValues?: ProspectiveStudentFormValues
+  /** Edit only: called after a save instead of going back to the list. */
+  onSaved?: () => void
 }
 
 export function useProspectiveStudentForm({
   mode,
   prospectiveStudentId,
   initialValues = emptyProspectiveStudentFormValues(),
+  onSaved,
 }: UseProspectiveStudentFormOptions) {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
@@ -258,7 +261,8 @@ export function useProspectiveStudentForm({
           title: 'Prospective student updated',
           description: `${updated.fullName} was saved and a prediction test record was created.`,
         })
-        void navigate({ to: '/prospective-students' })
+        if (onSaved) onSaved()
+        else void navigate({ to: '/prospective-students' })
         return
       }
 
@@ -266,7 +270,8 @@ export function useProspectiveStudentForm({
         title: 'Prospective student updated',
         description: `${updated.fullName} has been saved.`,
       })
-      void navigate({ to: '/prospective-students' })
+      if (onSaved) onSaved()
+      else void navigate({ to: '/prospective-students' })
     } catch (error) {
       const perStudent = studentErrorsFromApi(error)
       if (Object.keys(perStudent).length > 0) {

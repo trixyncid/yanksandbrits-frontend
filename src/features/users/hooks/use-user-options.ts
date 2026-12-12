@@ -17,11 +17,13 @@ export function useCounsellorOptionsQuery() {
 export function useTutorOptionsQuery(filters: {
   staffType?: StaffTypeCode | null
   enabled?: boolean
+  withSessions?: boolean
 } = {}) {
   const staffType = filters.staffType ?? null
+  const withSessions = filters.withSessions ?? false
   return useQuery({
-    queryKey: ['users', 'options', 'tutors', staffType],
-    queryFn: () => fetchTutorOptions({ staffType }),
+    queryKey: ['users', 'options', 'tutors', staffType, withSessions],
+    queryFn: () => fetchTutorOptions({ staffType, withSessions }),
     enabled: filters.enabled ?? true,
   })
 }

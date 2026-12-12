@@ -60,6 +60,15 @@ const forgotPasswordRoute = createRoute({
   ),
 })
 
+const createPasswordRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/create-password',
+  component: lazyRouteComponent(
+    () => import('../features/auth/pages/forgot-password-page'),
+    'CreatePasswordPage',
+  ),
+})
+
 const resetPasswordRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/reset-password/$uid/$token',
@@ -86,6 +95,14 @@ const authenticatedRoute = createRoute({
       throw redirect({ to: fallback === pathname ? '/forbidden' : fallback })
     }
   },
+})
+
+const studentDashboardRoute = createRoute({
+  getParentRoute: () => authenticatedRoute,
+  path: '/student',
+  component: lazyRouteComponent(
+    () => import('../features/student-portal/pages/student-dashboard-page'),
+  ),
 })
 
 const dashboardRoute = createRoute({
@@ -292,6 +309,19 @@ const predictionTestsRoute = createRoute({
 const predictionTestCreateRoute = createRoute({
   getParentRoute: () => authenticatedRoute,
   path: '/prediction-tests/new',
+  // Optional: opened from a lead, the student and branch are picked already.
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { studentId?: string; branchId?: string } => ({
+    studentId:
+      typeof search.studentId === 'string' && search.studentId.trim()
+        ? search.studentId.trim()
+        : undefined,
+    branchId:
+      typeof search.branchId === 'string' && search.branchId.trim()
+        ? search.branchId.trim()
+        : undefined,
+  }),
   component: lazyRouteComponent(
     () =>
       import('../features/prediction-tests/pages/prediction-test-create-page'),
@@ -724,6 +754,7 @@ const routeTree = rootRoute.addChildren([
   indexRoute,
   loginRoute,
   forgotPasswordRoute,
+  createPasswordRoute,
   resetPasswordRoute,
   authenticatedRoute.addChildren([
     dashboardRoute,
@@ -794,6 +825,7 @@ const routeTree = rootRoute.addChildren([
     appointmentByTutorRoute,
     profileRoute,
     forbiddenRoute,
+    studentDashboardRoute,
     notificationsRoute,
     notificationDetailRoute,
   ]),

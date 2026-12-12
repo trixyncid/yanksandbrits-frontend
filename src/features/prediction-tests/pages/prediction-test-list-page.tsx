@@ -2,7 +2,6 @@ import { useNavigate } from '@tanstack/react-router'
 import type { Row } from '@tanstack/react-table'
 import {
   CalendarPlus,
-  CircleCheck,
   ClipboardList,
   Hourglass,
   NotebookPen,
@@ -10,7 +9,7 @@ import {
 } from 'lucide-react'
 import { useMemo } from 'react'
 
-import { DataTable, ListToolbarFilters } from '../../../shared/components/data-table'
+import { DataTable, ListTabs, ListToolbarFilters } from '../../../shared/components/data-table'
 import {
   HeroPillButton,
   HeroSpotlight,
@@ -29,7 +28,6 @@ import {
   useLocksPaymentStatus,
   useModulePermissions,
 } from '../../auth/hooks/use-permissions'
-import type { PredictionTestListFilters } from '../api/prediction-test-query-keys'
 import { PredictionTestBulkStatusBar } from '../components/prediction-test-bulk-status-bar'
 import { PredictionTestListFiltersMenu } from '../components/prediction-test-list-filters'
 import { getPredictionTestListColumns } from '../components/prediction-test-list-columns'
@@ -40,19 +38,17 @@ import {
 import { usePredictionTestsQuery } from '../hooks/use-prediction-tests-query'
 import type { PredictionTestListItem } from '../types/prediction-test'
 
-type StatusFilter = NonNullable<PredictionTestListFilters['status']>
+type Queue = 'all' | 'awaiting_finance' | 'needs_scores' | 'scored' | 'paid' | 'void'
 
 type PredictionTestListFilterState = {
   counsellorId: string
-  status: StatusFilter
+  queue: Queue
 }
 
 const EMPTY_FILTERS: PredictionTestListFilterState = {
   counsellorId: '',
-  status: 'all',
+  queue: 'all',
 }
-
-const STATUS_FILTERS: StatusFilter[] = ['all', 'pending', 'approved', 'void']
 
 function hasAnyScore(row: PredictionTestListItem) {
   return [
@@ -64,6 +60,22 @@ function hasAnyScore(row: PredictionTestListItem) {
     row.writtenTestScore,
   ].some((value) => value != null)
 }
+
+// Work queues: Finance approves fees, the counsellor or test tutor enters scores.
+const QUEUES: Record<Queue, { label: string; match: (row: PredictionTestListItem) => boolean }> = {
+  all: { label: 'All', match: () => true },
+  awaiting_finance: { label: 'Awaiting Finance', match: (row) => row.status === 'pending' },
+  needs_scores: {
+    label: 'Needs scores',
+    match: (row) => row.status !== 'void' && !hasAnyScore(row),
+  },
+  scored: { label: 'Scored', match: hasAnyScore },
+  paid: { label: 'Paid', match: (row) => row.status === 'approved' },
+  void: { label: 'Void', match: (row) => row.status === 'void' },
+}
+
+const PAYMENT_QUEUES: Queue[] = ['all', 'awaiting_finance', 'needs_scores', 'paid', 'void']
+const REVIEW_QUEUES: Queue[] = ['all', 'needs_scores', 'scored']
 
 function isThisMonth(value: string) {
   const date = new Date(value)
@@ -87,9 +99,6 @@ export default function PredictionTestListPage() {
     'list-filters:prediction-tests',
     EMPTY_FILTERS,
   )
-  const status = STATUS_FILTERS.includes(filters.status)
-    ? filters.status
-    : 'all'
   const { canChange } = useModulePermissions('predictionTests')
   const lockPaymentStatus = useLocksPaymentStatus()
   const hideCounsellorFilter = useIsMarketing()
@@ -97,49 +106,56 @@ export default function PredictionTestListPage() {
   const canBulkUpdateStatus = canChange && !lockPaymentStatus && !hidePayment
   const canEditApprovedPayment = useCanEditApprovedPayment()
   const listColumns = getPredictionTestListColumns({ hidePayment })
+  const queues = hidePayment ? REVIEW_QUEUES : PAYMENT_QUEUES
+  const queue = queues.includes(filters.queue) ? filters.queue : 'all'
+  const setQueue = (next: Queue) => setFilters((current) => ({ ...current, queue: next }))
+  // Every test loads at once, so each queue below gets a real count.
   const testsQuery = usePredictionTestsQuery({
     counsellorId: hideCounsellorFilter
       ? undefined
       : filters.counsellorId || undefined,
-    status: hidePayment ? 'all' : status,
+    status: 'all',
   })
 
-  const clearFilters = () => setFilters(EMPTY_FILTERS)
-  const tests = useMemo(
+  const allTests = useMemo(
     () => testsQuery.data?.data ?? [],
     [testsQuery.data?.data],
   )
+  const tests = useMemo(
+    () => allTests.filter(QUEUES[queue].match),
+    [allTests, queue],
+  )
   const loaded = testsQuery.isSuccess
-  const effectiveStatus = hidePayment ? 'all' : status
-
-  // Counts come from the list already on screen. While a payment filter is
-  // applied, the other statuses are not loaded, so show a dash instead of 0.
-  const countFor = (target: StatusFilter, count: number) =>
-    loaded && (effectiveStatus === 'all' || effectiveStatus === target)
-      ? count
-      : '–'
+  const countOf = (target: Queue) =>
+    loaded ? allTests.filter(QUEUES[target].match).length : '–'
 
   const heroStats: HeroStat[] = hidePayment
     ? [
         {
           id: 'all',
           label: 'Tests',
-          value: loaded ? tests.length : '–',
+          value: countOf('all'),
           icon: ClipboardList,
           caption: 'In your review list',
+          hint: 'Show every test',
+          active: queue === 'all',
+          onSelect: () => setQueue('all'),
         },
         {
-          id: 'scored',
-          label: 'Scored',
-          value: loaded ? tests.filter(hasAnyScore).length : '–',
+          id: 'needs-scores',
+          label: 'Needs scores',
+          value: countOf('needs_scores'),
           icon: NotebookPen,
-          caption: 'Have at least one score',
+          caption: 'No score entered yet',
+          hint: 'Show tests waiting for scores',
+          active: queue === 'needs_scores',
+          onSelect: () => setQueue('needs_scores'),
         },
         {
           id: 'month',
           label: 'This month',
           value: loaded
-            ? tests.filter((test) => isThisMonth(test.createdAt)).length
+            ? allTests.filter((test) => isThisMonth(test.createdAt)).length
             : '–',
           icon: CalendarPlus,
           caption: 'New tests added',
@@ -149,62 +165,64 @@ export default function PredictionTestListPage() {
         {
           id: 'all',
           label: 'Tests',
-          value: countFor('all', tests.length),
+          value: countOf('all'),
           icon: ClipboardList,
           hint: 'Show all prediction tests',
-          active: status === 'all',
-          onSelect: () =>
-            setFilters((current) => ({ ...current, status: 'all' })),
+          active: queue === 'all',
+          onSelect: () => setQueue('all'),
         },
         {
-          id: 'pending',
+          id: 'awaiting-finance',
           label: 'Awaiting Finance',
-          value: countFor(
-            'pending',
-            tests.filter((test) => test.status === 'pending').length,
-          ),
+          value: countOf('awaiting_finance'),
           icon: Hourglass,
-          caption: 'Payment not yet approved',
-          hint: 'Show tests awaiting payment approval',
-          active: status === 'pending',
-          onSelect: () =>
-            setFilters((current) => ({ ...current, status: 'pending' })),
+          caption: 'Test fee not approved yet',
+          hint: 'Show fees waiting for Finance',
+          active: queue === 'awaiting_finance',
+          onSelect: () => setQueue('awaiting_finance'),
         },
         {
-          id: 'approved',
-          label: 'Approved',
-          value: countFor(
-            'approved',
-            tests.filter((test) => test.status === 'approved').length,
-          ),
-          icon: CircleCheck,
-          caption: 'Payment confirmed',
-          hint: 'Show tests with approved payment',
-          active: status === 'approved',
-          onSelect: () =>
-            setFilters((current) => ({ ...current, status: 'approved' })),
+          id: 'needs-scores',
+          label: 'Needs scores',
+          value: countOf('needs_scores'),
+          icon: NotebookPen,
+          caption: 'No score entered yet',
+          hint: 'Show tests waiting for scores',
+          active: queue === 'needs_scores',
+          onSelect: () => setQueue('needs_scores'),
         },
       ]
 
   function openCreate() {
-    void navigate({ to: '/prediction-tests/new' })
+    void navigate({ to: '/prediction-tests/new', search: {} })
   }
 
   const listFilters = (
     <ListToolbarFilters>
-      <PredictionTestListFiltersMenu
-        status={status}
-        counsellorId={filters.counsellorId}
-        hidePayment={hidePayment}
-        hideCounsellor={hideCounsellorFilter}
-        onStatusChange={(next) =>
-          setFilters((current) => ({ ...current, status: next }))
-        }
-        onCounsellorChange={(counsellorId) =>
-          setFilters((current) => ({ ...current, counsellorId }))
-        }
-        onClear={clearFilters}
+      <ListTabs
+        ariaLabel="Work queue"
+        value={queue}
+        onChange={(next) => setQueue(next as Queue)}
+        tabs={queues.map((value) => ({
+          value,
+          label: QUEUES[value].label,
+          count: loaded ? allTests.filter(QUEUES[value].match).length : null,
+        }))}
       />
+      {/* Payment status lives in the queue tabs; this menu keeps the counsellor filter. */}
+      {hideCounsellorFilter ? null : (
+        <PredictionTestListFiltersMenu
+          status="all"
+          counsellorId={filters.counsellorId}
+          hidePayment
+          hideCounsellor={false}
+          onStatusChange={() => {}}
+          onCounsellorChange={(counsellorId) =>
+            setFilters((current) => ({ ...current, counsellorId }))
+          }
+          onClear={() => setFilters((current) => ({ ...current, counsellorId: '' }))}
+        />
+      )}
     </ListToolbarFilters>
   )
 
@@ -218,7 +236,7 @@ export default function PredictionTestListPage() {
             isAcademicLeader
               ? 'Review prediction test scores.'
               : isTutorReviewer
-                ? 'Review prediction tests, and General English Pre-Test students assigned to you.'
+                ? 'Review prediction tests, and General English Prediction Test students assigned to you.'
                 : 'Placement test scores and test fees for each prospective student, from booking to Finance approval.'
           }
           theme="dawn"
@@ -268,9 +286,8 @@ export default function PredictionTestListPage() {
               globalFilterFn={filterPredictionTest}
               initialPageSize={10}
               emptyMessage={
-                (!hidePayment && status !== 'all') ||
-                (!hideCounsellorFilter && filters.counsellorId)
-                  ? 'No prediction tests match these filters'
+                queue !== 'all' || (!hideCounsellorFilter && filters.counsellorId)
+                  ? 'Nothing in this queue'
                   : 'No prediction tests yet'
               }
               enableRowSelection={

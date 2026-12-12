@@ -17,7 +17,7 @@ const FUNNEL_ORDER = ['3_CO', '4_PT', '6_EN', '5_CA'] as const
 
 const EMPTY_FUNNEL_STAGES: { status: (typeof FUNNEL_ORDER)[number]; label: string }[] = [
   { status: '3_CO', label: 'Consult' },
-  { status: '4_PT', label: 'Pre-Test' },
+  { status: '4_PT', label: 'Prediction Test' },
   { status: '6_EN', label: 'Enrolled' },
   { status: '5_CA', label: 'Cancelled' },
 ]
@@ -26,7 +26,7 @@ function shortFunnelLabel(label: string, status: string) {
   const map: Record<string, string> = {
     '3_CO': 'Consult',
     // Same stage names as Student Responses.
-    '4_PT': 'Pre-Test',
+    '4_PT': 'Prediction Test',
     '6_EN': 'Enrolled',
     '5_CA': 'Cancelled',
   }

@@ -238,28 +238,11 @@ function StaffAccountForm({
                 />
               </Field>
 
-              <Field
-                label={mode === 'edit' ? 'New password' : 'Password'}
-                htmlFor="password"
-                error={errors.password}
-                required={mode === 'create'}
-                hint={
-                  mode === 'edit'
-                    ? 'Leave blank to keep the current password.'
-                    : 'At least 6 characters.'
-                }
-              >
-                <Input
-                  id="password"
-                  type="password"
-                  value={values.password}
-                  onChange={(event) => onChange('password', event.target.value)}
-                  placeholder={
-                    mode === 'edit' ? '••••••••' : 'Create a password'
-                  }
-                  autoComplete="new-password"
-                />
-              </Field>
+              <p className="rounded-2xl bg-canvas px-3.5 py-3 text-xs leading-relaxed text-slate-600 sm:self-end">
+                They create their own password: on the sign-in page, choose{' '}
+                <span className="font-semibold text-ink">Create your password</span> and enter
+                this email. The emailed link works for 1 hour.
+              </p>
             </div>
           </FormSectionCard>
 

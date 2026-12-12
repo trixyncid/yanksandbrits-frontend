@@ -16,10 +16,7 @@ import {
   type UserFormValues,
 } from '../api/users-api'
 import type { StaffEntityConfig } from '../lib/staff-entity-config'
-import {
-  userFormSchema,
-  validateUserPassword,
-} from '../schema/user-form-schema'
+import { userFormSchema } from '../schema/user-form-schema'
 
 type UseUserFormOptions = {
   mode: 'create' | 'edit'
@@ -78,11 +75,6 @@ export function useUserForm({
           nextErrors[field as keyof UserFormValues] = issue.message
         }
       }
-    }
-
-    const passwordError = validateUserPassword(nextValues.password, mode)
-    if (passwordError) {
-      nextErrors.password = passwordError
     }
 
     if (entity.kind === 'marketing') {

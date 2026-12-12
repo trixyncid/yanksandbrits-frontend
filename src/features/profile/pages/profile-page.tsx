@@ -18,6 +18,7 @@ import { EmptyState, PageBackdrop } from '../../../shared/components/page'
 import { Button } from '../../../shared/components/ui/button'
 import { cn } from '../../../shared/lib/cn'
 import { AdminShell } from '../../admin/components/admin-shell'
+import { MyPaidLeaveSection } from '../../paid-leaves/components/my-paid-leave-section'
 import { useLogoutConfirm } from '../../auth/hooks/use-logout-confirm'
 import { useAuthStore } from '../../auth/store/auth-store'
 import { fetchUser } from '../../users/api/users-api'
@@ -277,6 +278,8 @@ export default function ProfilePage() {
                 />
               </dl>
             </section>
+
+            <MyPaidLeaveSection />
           </div>
 
           <div className="flex flex-col gap-3 lg:col-span-5">

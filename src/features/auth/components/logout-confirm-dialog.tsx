@@ -39,8 +39,8 @@ export function LogoutConfirmDialog({
           <DialogHeader className="pr-0">
             <DialogTitle>Sign out?</DialogTitle>
             <DialogDescription>
-              You will be signed out of the Yanks &amp; Brits admin panel. You
-              can sign back in anytime with your staff account.
+              You will be signed out of Yanks &amp; Brits. You can sign back
+              in anytime with your email and password.
             </DialogDescription>
           </DialogHeader>
         </div>

@@ -108,8 +108,8 @@ function tenureLabel(enrollmentDate: string) {
 function accountCopy(student: StudentDetail) {
   if (!student.hasAccount) {
     return {
-      label: 'No portal login',
-      detail: 'Student cannot sign in yet',
+      label: 'Not signed up yet',
+      detail: 'They choose "Create your password" on the sign-in page with their email',
       tone: 'neutral' as const,
     }
   }

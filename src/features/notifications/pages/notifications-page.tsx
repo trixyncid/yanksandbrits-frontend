@@ -8,9 +8,14 @@ import { Button } from '../../../shared/components/ui/button'
 import { cn } from '../../../shared/lib/cn'
 import { requestDeleteConfirm } from '../../../shared/lib/delete-confirm-store'
 import { notify } from '../../../shared/lib/notify'
-import { AdminShell } from '../../admin/components/admin-shell'
-import { notificationCategoryMeta } from '../config/category-meta'
-import { useNotificationsStore } from '../store/notifications-store'
+import { RoleShell } from '../../student-portal/components/student-shell'
+import {
+  useDeleteNotificationMutation,
+  useMarkAllReadMutation,
+  useMarkReadMutation,
+  useNotificationsQuery,
+} from '../api/use-notifications'
+import { categoryMeta } from '../config/category-meta'
 import type { AppNotification } from '../types/notification'
 
 type FilterTab = 'all' | 'unread'
@@ -31,7 +36,7 @@ function NotificationRow({
   onMarkRead: (id: string) => void
   onDelete: (item: AppNotification) => void
 }) {
-  const meta = notificationCategoryMeta[item.category]
+  const meta = categoryMeta(item.category)
   const Icon = meta.icon
 
   return (
@@ -119,10 +124,11 @@ function NotificationRow({
 }
 
 export default function NotificationsPage() {
-  const items = useNotificationsStore((state) => state.items)
-  const markRead = useNotificationsStore((state) => state.markRead)
-  const markAllRead = useNotificationsStore((state) => state.markAllRead)
-  const remove = useNotificationsStore((state) => state.remove)
+  const inboxQuery = useNotificationsQuery()
+  const items = useMemo(() => inboxQuery.data ?? [], [inboxQuery.data])
+  const markRead = useMarkReadMutation()
+  const markAllRead = useMarkAllReadMutation()
+  const remove = useDeleteNotificationMutation()
   const [filter, setFilter] = useState<FilterTab>('all')
 
   const unreadCount = useMemo(
@@ -152,41 +158,44 @@ export default function NotificationsPage() {
     requestDeleteConfirm({
       title: 'Delete this notification?',
       description: `"${item.title}" will be removed from your inbox.`,
-      onConfirm: () => {
-        remove(item.id)
-        notify('success', {
-          title: 'Notification deleted',
-          description: `"${item.title}" was removed from your inbox.`,
-        })
-      },
+      onConfirm: () =>
+        remove.mutate(item.id, {
+          onSuccess: () =>
+            notify('success', {
+              title: 'Notification deleted',
+              description: `"${item.title}" was removed from your inbox.`,
+            }),
+        }),
     })
   }
 
   function handleMarkAllRead() {
-    markAllRead()
-    notify('success', {
-      title: 'All caught up',
-      description: 'Every notification is marked as read.',
+    markAllRead.mutate(undefined, {
+      onSuccess: () =>
+        notify('success', {
+          title: 'All caught up',
+          description: 'Every notification is marked as read.',
+        }),
     })
   }
 
   return (
-    <AdminShell mainClassName="px-3 pb-6 sm:px-5">
+    <RoleShell mainClassName="px-3 pb-6 sm:px-5">
       <div className="space-y-3">
         <PageHero
           eyebrow="Inbox"
           title="Notifications"
           description={
             unreadCount > 0
-              ? `You have ${unreadCount} unread update${unreadCount === 1 ? '' : 's'} about payments, schedules, students and leave.`
-              : 'You are all caught up. New updates about payments, schedules, students and leave land here.'
+              ? `You have ${unreadCount} unread update${unreadCount === 1 ? '' : 's'} about payments, classes, prediction tests and leave.`
+              : 'You are all caught up. New updates about payments, classes, prediction tests and leave land here.'
           }
           theme="mist"
           pattern="dots"
           actions={
             <Button
               variant="ink"
-              disabled={unreadCount === 0}
+              disabled={unreadCount === 0 || markAllRead.isPending}
               onClick={handleMarkAllRead}
             >
               <CheckCheck className="size-4" />
@@ -245,14 +254,27 @@ export default function NotificationsPage() {
             ))}
           </div>
 
-          {visibleItems.length === 0 ? (
+          {inboxQuery.isPending ? (
+            <p className="px-2 py-6 text-center text-sm text-slate-500">Loading notifications…</p>
+          ) : inboxQuery.isError ? (
+            <EmptyState
+              icon={Bell}
+              title="Couldn't load notifications"
+              description="Check your connection and try again."
+              action={
+                <Button variant="soft" onClick={() => void inboxQuery.refetch()}>
+                  Try again
+                </Button>
+              }
+            />
+          ) : visibleItems.length === 0 ? (
             <EmptyState
               icon={Bell}
               title={filter === 'unread' ? 'Nothing unread' : 'No notifications'}
               description={
                 filter === 'unread'
                   ? 'Switch to All to look back at earlier updates.'
-                  : 'New payments, schedule changes and student updates will show up here.'
+                  : 'Payments, classes, prediction tests and leave that need you will show up here.'
               }
               action={
                 filter === 'unread' && items.length > 0 ? (
@@ -273,7 +295,7 @@ export default function NotificationsPage() {
                     <NotificationRow
                       key={item.id}
                       item={item}
-                      onMarkRead={markRead}
+                      onMarkRead={(id) => markRead.mutate(id)}
                       onDelete={handleDelete}
                     />
                   ))}
@@ -283,6 +305,6 @@ export default function NotificationsPage() {
           )}
         </div>
       </div>
-    </AdminShell>
+    </RoleShell>
   )
 }

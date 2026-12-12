@@ -1,5 +1,6 @@
 import {
   courseLabel,
+  mapApprovalStatusFromApi,
   mapGenderFromApi,
   mapGenderToApi,
   mapResponseStatusFromApi,
@@ -57,6 +58,17 @@ type ProspectiveStudentListDto = {
   response?: number | null
   response_size?: number | null
   response_students?: Array<{ id: number; full_name: string; status: string }>
+  journey?: {
+    prediction_test: { id: number; fee_status: string; amount: number; scored: boolean } | null
+    payment: {
+      id: number
+      plan: 'full' | 'two'
+      amount_due: number
+      paid: number
+      status: string
+    } | null
+    student_id: number | null
+  }
   marketing: number | null
   marketing_name: string | null
   branch: number | null
@@ -132,6 +144,29 @@ function mapItem(dto: ProspectiveStudentListDto): ProspectiveStudentListItem {
       fullName: student.full_name,
       status: mapResponseStatusFromApi(student.status),
     })),
+    journey: dto.journey
+      ? {
+          predictionTest: dto.journey.prediction_test
+            ? {
+                id: String(dto.journey.prediction_test.id),
+                feeStatus: mapApprovalStatusFromApi(dto.journey.prediction_test.fee_status),
+                amount: dto.journey.prediction_test.amount,
+                scored: dto.journey.prediction_test.scored,
+              }
+            : null,
+          payment: dto.journey.payment
+            ? {
+                id: String(dto.journey.payment.id),
+                plan: dto.journey.payment.plan,
+                amountDue: dto.journey.payment.amount_due,
+                paid: dto.journey.payment.paid,
+                complete: dto.journey.payment.status === '2_CP',
+              }
+            : null,
+          studentId:
+            dto.journey.student_id == null ? null : String(dto.journey.student_id),
+        }
+      : null,
   }
 }
 
@@ -341,6 +376,7 @@ export async function createProspectiveStudent(
     responseId: null,
     responseSize: 1,
     responseStudents: [],
+    journey: null,
   }
 }
 

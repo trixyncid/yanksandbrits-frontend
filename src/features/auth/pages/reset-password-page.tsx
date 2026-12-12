@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Link, useParams } from '@tanstack/react-router'
+import { Link, useParams, useSearch } from '@tanstack/react-router'
 
 import { getApiErrorMessage } from '../../../shared/api/errors'
 import { Button } from '../../../shared/components/ui/button'
@@ -19,6 +19,9 @@ export default function ResetPasswordPage() {
     uid: string
     token: string
   }
+  // The emailed link carries ?new=1 when the account has no password yet.
+  const { new: isNew } = useSearch({ strict: false }) as { new?: unknown }
+  const creating = isNew === 1 || isNew === '1'
 
   const [newPassword, setNewPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
@@ -75,11 +78,11 @@ export default function ResetPasswordPage() {
   if (done) {
     return (
       <PublicAuthShell
-        title="Password updated"
-        description="You can close this page and sign in on the Yanks & Brits app. Staff can also sign in to the admin panel."
+        title={creating ? 'Password created' : 'Password updated'}
+        description="Sign in with your new password, here or in the Yanks & Brits app."
       >
         <Link to="/login" className={buttonVariants({ size: 'lg', fullWidth: true })}>
-          Staff sign in
+          Sign in
         </Link>
       </PublicAuthShell>
     )
@@ -87,12 +90,16 @@ export default function ResetPasswordPage() {
 
   return (
     <PublicAuthShell
-      title="Choose a new password"
-      description="Enter a new password for your Yanks & Brits account."
+      title={creating ? 'Create your password' : 'Choose a new password'}
+      description={
+        creating
+          ? 'Your email is confirmed. Choose the password you will sign in with.'
+          : 'Enter a new password for your Yanks & Brits account.'
+      }
     >
       <form className="space-y-5" onSubmit={handleSubmit} noValidate>
         <div className="space-y-2.5">
-          <Label htmlFor="new-password">New password</Label>
+          <Label htmlFor="new-password">{creating ? 'Password' : 'New password'}</Label>
           <PasswordInput
             id="new-password"
             autoComplete="new-password"
@@ -113,7 +120,7 @@ export default function ResetPasswordPage() {
         </div>
         <FieldError message={errors.form} />
         <Button type="submit" size="lg" fullWidth disabled={isSubmitting}>
-          {isSubmitting ? 'Saving...' : 'Update password'}
+          {isSubmitting ? 'Saving...' : creating ? 'Create password' : 'Update password'}
         </Button>
       </form>
     </PublicAuthShell>

@@ -287,7 +287,7 @@ export function StudentPaymentForm({
             <FormSectionCard
               icon={UserRound}
               title="Who is this for?"
-              description="Pick one enrolled student or one Consult / Pre-Test prospect."
+              description="Pick one enrolled student or one Consult / Prediction Test prospect."
             >
               {showOwnerSwitcher ? (
                 <div className="grid gap-2 sm:grid-cols-2">
@@ -301,7 +301,7 @@ export function StudentPaymentForm({
                   <ChoiceTile
                     name="payment-owner"
                     title="Prospective student"
-                    description="Consult or Pre-Test, not enrolled yet."
+                    description="Consult or Prediction Test, not enrolled yet."
                     selected={ownerMode === 'prospect'}
                     onSelect={() => selectOwnerMode('prospect')}
                   />
@@ -344,7 +344,7 @@ export function StudentPaymentForm({
                   hint={
                     lockProspectiveStudent
                       ? 'Filled in from the prospective student list.'
-                      : 'Consult and Pre-Test leads only.'
+                      : 'Consult and Prediction Test leads only.'
                   }
                 >
                   <SearchableSelect
@@ -357,7 +357,7 @@ export function StudentPaymentForm({
                     }}
                     placeholder="Select prospective student..."
                     searchPlaceholder="Search prospects..."
-                    emptyMessage="No Consult or Pre-Test prospects found"
+                    emptyMessage="No Consult or Prediction Test prospects found"
                     disabled={
                       prospectsQuery.isLoading || lockProspectiveStudent
                     }

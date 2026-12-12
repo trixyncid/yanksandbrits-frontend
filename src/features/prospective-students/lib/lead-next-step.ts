@@ -9,7 +9,7 @@ export type LeadNextStep = {
 
 type LeadFlags = Pick<ProspectiveStudentListItem, 'status' | 'canEnroll' | 'isStudent'>
 
-/** The path is Consult → Pre-Test → course payment → enroll (education-academic-flow.md). */
+/** The path is Consult → Prediction Test → course payment → enroll (education-academic-flow.md). */
 export function leadNextStep(lead: LeadFlags): LeadNextStep {
   if (lead.isStudent || lead.status === 'enrolled') {
     return { action: null, text: 'Already a student' }
@@ -23,5 +23,5 @@ export function leadNextStep(lead: LeadFlags): LeadNextStep {
   if (lead.status === 'prediction_test') {
     return { action: 'payment', text: 'Add the course payment to enroll' }
   }
-  return { action: 'payment', text: 'Add a course payment, or move to Pre-Test' }
+  return { action: 'payment', text: 'Add a course payment, or move to Prediction Test' }
 }

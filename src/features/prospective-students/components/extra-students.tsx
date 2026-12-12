@@ -115,7 +115,7 @@ function ExtraStudentFields({
             }
           >
             <option value="consult">Consult</option>
-            <option value="prediction_test">Pre-Test</option>
+            <option value="prediction_test">Prediction Test</option>
             <option value="cancelled">Cancelled</option>
           </Select>
         </Field>

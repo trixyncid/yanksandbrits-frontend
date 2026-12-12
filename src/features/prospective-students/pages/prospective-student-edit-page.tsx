@@ -1,7 +1,9 @@
 import { useNavigate, useParams } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, Inbox } from 'lucide-react'
+import { useState, type ReactNode } from 'react'
 
+import { courseLabel } from '../../../shared/api/choices'
 import { getApiErrorMessage } from '../../../shared/api/errors'
 import {
   EmptyState,
@@ -19,7 +21,8 @@ import {
 } from '../api/prospective-students-api'
 import { prospectiveStudentQueryKeys } from '../api/prospective-student-query-keys'
 import { ResponseStudentsPanel } from '../components/extra-students'
-import { LeadNextStepCard } from '../components/lead-next-step-card'
+import { LeadDetailsCard } from '../components/lead-details-card'
+import { LeadJourneyPanel } from '../components/lead-journey-panel'
 import { LeadStatusPill } from '../components/lead-status-pill'
 import { ProspectiveStudentForm } from '../components/prospective-student-form'
 import { useProspectiveStudentForm } from '../hooks/use-prospective-student-form'
@@ -127,13 +130,10 @@ function ProspectiveStudentEditForm({
 }) {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
+  // View first; the full form only opens when someone edits.
+  const [editing, setEditing] = useState(false)
   // Counsellors can't delete leads, so they don't get the button.
   const { canDelete } = useModulePermissions('prospectiveStudents')
-  const form = useProspectiveStudentForm({
-    mode: 'edit',
-    prospectiveStudentId,
-    initialValues,
-  })
 
   function handleDelete() {
     requestDeleteConfirm({
@@ -162,6 +162,15 @@ function ProspectiveStudentEditForm({
     })
   }
 
+  const responsePanel = (
+    <ResponseStudentsPanel
+      currentId={prospectiveStudentId}
+      responseId={responseId}
+      students={responseStudents}
+      defaults={{ phone: initialValues.phone, address: initialValues.address }}
+    />
+  )
+
   return (
     <AdminShell mainClassName="px-3 py-4 sm:px-5 sm:py-5">
       <div className="mx-auto max-w-6xl space-y-3">
@@ -169,38 +178,81 @@ function ProspectiveStudentEditForm({
           backTo="/prospective-students"
           backLabel="Student Responses"
           title={fullName}
-          description={
-            meta.branch && meta.branch !== '—'
-              ? `Editing lead · ${meta.branch}`
-              : 'Editing lead'
-          }
+          description={[
+            editing ? 'Editing details' : null,
+            lead.phone || null,
+            lead.course ? courseLabel(lead.course) : null,
+            meta.branch && meta.branch !== '—' ? meta.branch : null,
+          ]
+            .filter(Boolean)
+            .join(' · ')}
           icon={Inbox}
           theme="sky"
           pattern="ribbons"
           badge={<LeadStatusPill status={status} className="bg-white" />}
         />
-        <LeadNextStepCard lead={lead} />
 
-        <ProspectiveStudentForm
-          mode="edit"
-          values={form.values}
-          errors={form.errors}
-          isSubmitting={form.isSubmitting}
-          meta={meta}
-          onChange={form.updateField}
-          onSubmit={form.submit}
-          onCancel={form.cancel}
-          onDelete={canDelete ? handleDelete : undefined}
-          afterStudentSection={
-            <ResponseStudentsPanel
-              currentId={prospectiveStudentId}
-              responseId={responseId}
-              students={responseStudents}
-              defaults={{ phone: initialValues.phone, address: initialValues.address }}
-            />
-          }
-        />
+        {editing ? (
+          <LeadEditSection
+            prospectiveStudentId={prospectiveStudentId}
+            initialValues={initialValues}
+            meta={meta}
+            onDone={() => setEditing(false)}
+            onDelete={canDelete ? handleDelete : undefined}
+            afterStudentSection={responsePanel}
+          />
+        ) : (
+          <>
+            <LeadJourneyPanel lead={lead} />
+            <LeadDetailsCard lead={lead} onEdit={() => setEditing(true)} />
+            {responsePanel}
+          </>
+        )}
       </div>
     </AdminShell>
+  )
+}
+
+/** Mounted only while editing, so a cancelled edit starts fresh next time. */
+function LeadEditSection({
+  prospectiveStudentId,
+  initialValues,
+  meta,
+  onDone,
+  onDelete,
+  afterStudentSection,
+}: {
+  prospectiveStudentId: string
+  initialValues: ProspectiveStudentFormValues
+  meta: {
+    createdAt: string
+    updatedAt: string
+    branch: string
+    referralStudentName: string
+  }
+  onDone: () => void
+  onDelete?: () => void
+  afterStudentSection: ReactNode
+}) {
+  const form = useProspectiveStudentForm({
+    mode: 'edit',
+    prospectiveStudentId,
+    initialValues,
+    onSaved: onDone,
+  })
+
+  return (
+    <ProspectiveStudentForm
+      mode="edit"
+      values={form.values}
+      errors={form.errors}
+      isSubmitting={form.isSubmitting}
+      meta={meta}
+      onChange={form.updateField}
+      onSubmit={form.submit}
+      onCancel={onDone}
+      onDelete={onDelete}
+      afterStudentSection={afterStudentSection}
+    />
   )
 }

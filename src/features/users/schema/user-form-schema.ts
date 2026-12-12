@@ -9,7 +9,6 @@ export const userFormSchema = z.object({
     .regex(/^\d{1,4}$/, 'PIN must be 1–4 digits.'),
   email: z.email('Enter a valid email address.'),
   fullName: z.string().trim().min(2, 'Full name is required.'),
-  password: z.string(),
   initial: z
     .string()
     .trim()
@@ -33,18 +32,3 @@ export const userFormSchema = z.object({
   resignDate: z.string(),
   groupIds: z.array(z.string()),
 })
-
-export function validateUserPassword(
-  password: string,
-  mode: 'create' | 'edit',
-) {
-  if (mode === 'create' && !password.trim()) {
-    return 'Password is required.'
-  }
-
-  if (password.trim() && password.trim().length < 6) {
-    return 'Password must be at least 6 characters.'
-  }
-
-  return undefined
-}

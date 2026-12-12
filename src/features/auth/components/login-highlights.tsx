@@ -8,17 +8,17 @@ const highlights: {
   {
     icon: CalendarDays,
     title: 'Your schedule',
-    description: 'Classes, rooms and sessions for the week ahead.',
+    description: 'Your classes, rooms and tutors for the days ahead.',
   },
   {
     icon: GraduationCap,
-    title: 'Your students',
-    description: 'Leads, tests, enrolments and progress.',
+    title: 'Your progress',
+    description: 'Students see their programs; staff see their students.',
   },
   {
     icon: BriefcaseBusiness,
-    title: 'Your work',
-    description: 'Payments, reports, leave and pay, based on your role.',
+    title: 'Your payments',
+    description: 'Instalments for students; payments, reports and pay for staff.',
   },
 ]
 

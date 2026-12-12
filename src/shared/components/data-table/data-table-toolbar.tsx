@@ -13,6 +13,8 @@ type DataTableToolbarProps = {
   searchPlaceholder?: string
   /** Page-level primary actions (e.g. Add). Sit with the title. */
   actions?: ReactNode
+  /** Stage or queue tabs on their own row, above search. */
+  tabs?: ReactNode
   /** Discovery filters. Sit with search in the tools row. */
   filters?: ReactNode
   variant?: 'default' | 'glass' | 'soft'
@@ -29,6 +31,7 @@ export function DataTableToolbar({
   onSearchChange,
   searchPlaceholder = 'Search...',
   actions,
+  tabs,
   filters,
   variant = 'default',
   searchVariant = 'default',
@@ -62,6 +65,7 @@ export function DataTableToolbar({
             </div>
           ) : null}
         </div>
+        {tabs ? <div className="min-w-0">{tabs}</div> : null}
         <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center">
           <SearchField
             value={searchValue}

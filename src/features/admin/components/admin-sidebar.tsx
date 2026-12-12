@@ -23,6 +23,7 @@ import {
   type NavigationItem,
 } from '../config/navigation'
 import { useNavBadgesQuery } from '../hooks/use-nav-badges-query'
+import ybLogo from '../../../assets/branding/yb-logo.svg'
 
 type AdminSidebarProps = {
   isOpen: boolean
@@ -536,7 +537,7 @@ export function AdminSidebar({ isOpen, onClose }: AdminSidebarProps) {
         <div className="mb-4 flex items-center justify-between px-2">
           <Link to={homePath} onClick={onClose} aria-label="Home">
             <img
-              src="/logo.svg"
+              src={ybLogo}
               alt="Yanks and Brits"
               className="h-10 w-auto object-contain"
             />

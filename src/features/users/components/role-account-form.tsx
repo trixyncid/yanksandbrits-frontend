@@ -2,14 +2,12 @@ import { parseISO } from 'date-fns'
 import {
   Building2,
   Check,
-  Eye,
-  EyeOff,
   KeyRound,
   Phone,
   ShieldCheck,
   UserRound,
 } from 'lucide-react'
-import { useMemo, useState, type FormEvent, type ReactNode } from 'react'
+import { useMemo, type FormEvent, type ReactNode } from 'react'
 
 import { cn } from '../../../shared/lib/cn'
 import {
@@ -173,7 +171,6 @@ export function RoleAccountForm({
   const rolesQuery = useStaffPermissionsQuery()
   // The API refuses role changes from anyone who cannot manage roles.
   const canEditRoles = canManageRoles(useAuthUser())
-  const [showPassword, setShowPassword] = useState(false)
 
   const branches = useMemo(
     () => branchesQuery.data?.data ?? [],
@@ -219,9 +216,6 @@ export function RoleAccountForm({
       label: 'Email',
       done: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email.trim()),
     },
-    ...(mode === 'create'
-      ? [{ label: 'Password', done: values.password.trim().length >= 6 }]
-      : []),
     { label: 'Branch', done: Boolean(values.branchId) },
     { label: 'Role', done: values.groupIds.length > 0 },
     ...(isTutor
@@ -391,7 +385,7 @@ export function RoleAccountForm({
           <FormSectionCard
             icon={KeyRound}
             title="Sign-in"
-            description="The email and password they will use to open the admin."
+            description="The email they sign in with. They set their own password."
             delayClassName="delay-75"
           >
             <div className="grid gap-3 sm:grid-cols-2">
@@ -411,43 +405,11 @@ export function RoleAccountForm({
                 />
               </Field>
 
-              <Field
-                label={mode === 'edit' ? 'New Password' : 'Password'}
-                htmlFor="password"
-                error={errors.password}
-                required={mode === 'create'}
-                hint={
-                  mode === 'edit'
-                    ? 'Leave blank to keep the current password.'
-                    : 'At least 6 characters.'
-                }
-              >
-                <div className="relative">
-                  <Input
-                    id="password"
-                    type={showPassword ? 'text' : 'password'}
-                    value={values.password}
-                    onChange={(event) =>
-                      onChange('password', event.target.value)
-                    }
-                    placeholder={mode === 'edit' ? '••••••••' : 'Create a password'}
-                    autoComplete="new-password"
-                    className="pr-12"
-                  />
-                  <button
-                    type="button"
-                    className="absolute top-1/2 right-3 -translate-y-1/2 rounded-full p-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
-                    onClick={() => setShowPassword((current) => !current)}
-                    aria-label={showPassword ? 'Hide password' : 'Show password'}
-                  >
-                    {showPassword ? (
-                      <EyeOff className="size-4" />
-                    ) : (
-                      <Eye className="size-4" />
-                    )}
-                  </button>
-                </div>
-              </Field>
+              <p className="rounded-2xl bg-canvas px-3.5 py-3 text-xs leading-relaxed text-slate-600 sm:self-end">
+                They create their own password: on the sign-in page, choose{' '}
+                <span className="font-semibold text-ink">Create your password</span> and enter
+                this email. The emailed link works for 1 hour.
+              </p>
             </div>
           </FormSectionCard>
 

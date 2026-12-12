@@ -8,6 +8,7 @@ import { Label } from '../../../shared/components/ui/label'
 import { PasswordInput } from '../../../shared/components/ui/password-input'
 import { SupportedBy } from '../../../shared/components/branding/supported-by'
 import { useLoginForm } from '../hooks/use-login-form'
+import ybLogo from '../../../assets/branding/yb-logo.svg'
 
 function FieldError({ message }: { message?: string }) {
   if (!message) {
@@ -35,7 +36,7 @@ export function LoginForm() {
     <div className="w-full animate-in fade-in slide-in-from-bottom-2">
       <div className="mb-8">
         <img
-          src="/logo.svg"
+          src={ybLogo}
           alt=""
           aria-hidden
           className="mb-6 hidden h-16 w-auto object-contain lg:block"
@@ -44,7 +45,7 @@ export function LoginForm() {
           Welcome back
         </h2>
         <p className="mt-1.5 text-sm text-slate-500">
-          Sign in with your Yanks &amp; Brits staff email and password.
+          Sign in with the email and password from Yanks &amp; Brits.
         </p>
       </div>
 
@@ -54,7 +55,7 @@ export function LoginForm() {
           <Input
             id="email"
             type="email"
-            placeholder="you@yanksandbrits.com"
+            placeholder="you@example.com"
             autoComplete="email"
             value={values.email}
             onChange={(event) => updateField('email', event.target.value)}
@@ -101,8 +102,18 @@ export function LoginForm() {
         </Button>
       </form>
 
-      <p className="mt-8 text-center text-xs text-slate-400">
-        Can't sign in? Please check with the IT Team.
+      <p className="mt-6 text-center text-sm text-slate-500">
+        First time signing in?{' '}
+        <Link
+          to="/create-password"
+          className="font-semibold text-brand-500 transition hover:text-brand-700"
+        >
+          Create your password
+        </Link>
+      </p>
+
+      <p className="mt-4 text-center text-xs text-slate-400">
+        Can&apos;t sign in? Students can ask their branch; staff can ask the IT team.
       </p>
 
       <div className="mt-10 flex justify-center">

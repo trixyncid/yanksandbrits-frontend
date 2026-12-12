@@ -24,6 +24,7 @@ import { cn } from '../../../shared/lib/cn'
 import { requestDeleteConfirm } from '../../../shared/lib/delete-confirm-store'
 import { notify } from '../../../shared/lib/notify'
 import { AdminShell } from '../../admin/components/admin-shell'
+import { ExcelImportExport } from '../../admin/components/excel-import-export'
 import { Can } from '../../auth/components/can'
 import {
   createOccupation,
@@ -337,6 +338,9 @@ export default function OccupationListPage() {
                   : 'No occupations yet'
               }
               toolbarFilters={listFilters}
+              toolbarActions={
+                <ExcelImportExport resource="occupations" module="occupations" />
+              }
             />
           </div>
         ) : null}

@@ -25,6 +25,7 @@ import { cn } from '../../../shared/lib/cn'
 import { requestDeleteConfirm } from '../../../shared/lib/delete-confirm-store'
 import { notify } from '../../../shared/lib/notify'
 import { AdminShell } from '../../admin/components/admin-shell'
+import { ExcelImportExport } from '../../admin/components/excel-import-export'
 import { Can } from '../../auth/components/can'
 import {
   createResource,
@@ -428,6 +429,9 @@ export default function ResourceListPage() {
                   : 'No lead sources yet'
               }
               toolbarFilters={listFilters}
+              toolbarActions={
+                <ExcelImportExport resource="resources" module="resources" />
+              }
             />
           </div>
         ) : null}

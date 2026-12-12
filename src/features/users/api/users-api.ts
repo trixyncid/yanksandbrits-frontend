@@ -13,6 +13,8 @@ export type StaffUserOption = {
   branchName: string | null
   staffType?: string | null
   employmentType?: EmploymentTypeCode | null
+  /** Sessions already allocated; only when asked for with ``withSessions``. */
+  totalSessions?: number
 }
 
 export type StaffTypeCode = 'English' | 'Mandarin' | 'IT' | 'Accounting'
@@ -70,7 +72,6 @@ export type UserFormValues = {
   pin: string
   email: string
   fullName: string
-  password: string
   initial: string
   gender: 'male' | 'female'
   birthPlace: string
@@ -295,7 +296,7 @@ function emptyToNull(value: string) {
   return trimmed ? trimmed : null
 }
 
-function toWritePayload(values: UserFormValues, mode: 'create' | 'edit') {
+function toWritePayload(values: UserFormValues) {
   const payload: Record<string, unknown> = {
     pin: values.pin.trim(),
     email: values.email.trim(),
@@ -324,10 +325,6 @@ function toWritePayload(values: UserFormValues, mode: 'create' | 'edit') {
         : 0,
     resign_date: emptyToNull(values.resignDate),
     groups: values.groupIds.map(Number),
-  }
-
-  if (mode === 'create' || values.password.trim()) {
-    payload.password = values.password
   }
 
   return payload
@@ -378,7 +375,7 @@ export async function fetchUser(id: string): Promise<UserDetail> {
 export async function createUser(values: UserFormValues): Promise<UserListItem> {
   const { data } = await httpClient.post<ApiSuccessEnvelope<UserDetailDto>>(
     adminPath('/users'),
-    toWritePayload(values, 'create'),
+    toWritePayload(values),
   )
   return mapUser(data.data)
 }
@@ -389,7 +386,7 @@ export async function updateUser(
 ): Promise<UserListItem> {
   const { data } = await httpClient.patch<ApiSuccessEnvelope<UserDetailDto>>(
     adminPath(`/users/${id}`),
-    toWritePayload(values, 'edit'),
+    toWritePayload(values),
   )
   return mapUser(data.data)
 }
@@ -435,17 +432,20 @@ type TutorOptionDto = {
   staff_type?: string[] | string | null
   branch: number | null
   branch_name: string | null
+  total_sessions?: number
 }
 
 /** Tutor pick-list for assignment UIs. Supports staff_type + AL-accessible listing. */
 export async function fetchTutorOptions(filters: {
   staffType?: StaffTypeCode | null
+  withSessions?: boolean
 } = {}): Promise<StaffUserOption[]> {
   const { data } = await httpClient.get<ApiSuccessEnvelope<TutorOptionDto[]>>(
     adminPath('/users/tutor-options'),
     {
       params: {
         staff_type: filters.staffType || undefined,
+        with_sessions: filters.withSessions ? 1 : undefined,
       },
     },
   )
@@ -458,6 +458,7 @@ export async function fetchTutorOptions(filters: {
     branchId: tutor.branch == null ? null : String(tutor.branch),
     branchName: tutor.branch_name,
     staffType: parseStaffTypes(tutor.staff_type).join(', ') || null,
+    totalSessions: tutor.total_sessions,
   }))
 }
 
@@ -493,7 +494,6 @@ export function userToFormValues(user: UserDetail | UserListItem): UserFormValue
     pin: user.pin ?? '',
     email: user.email,
     fullName: user.fullName,
-    password: '',
     initial: detail.initial ?? '',
     gender: user.gender,
     birthPlace: detail.birthPlace ?? '',
@@ -523,7 +523,6 @@ export const emptyUserFormValues: UserFormValues = {
   pin: '',
   email: '',
   fullName: '',
-  password: '',
   initial: '',
   gender: 'male',
   birthPlace: '',

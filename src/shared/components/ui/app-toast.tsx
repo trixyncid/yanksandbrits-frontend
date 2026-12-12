@@ -78,7 +78,7 @@ export function AppToast({
             {title}
           </p>
           {description ? (
-            <p className="mt-0.5 text-[13px] leading-snug break-words text-slate-500">
+            <p className="mt-0.5 text-[13px] leading-snug break-words whitespace-pre-line text-slate-500">
               {description}
             </p>
           ) : null}

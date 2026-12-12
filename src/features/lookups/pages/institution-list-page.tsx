@@ -25,6 +25,7 @@ import { cn } from '../../../shared/lib/cn'
 import { requestDeleteConfirm } from '../../../shared/lib/delete-confirm-store'
 import { notify } from '../../../shared/lib/notify'
 import { AdminShell } from '../../admin/components/admin-shell'
+import { ExcelImportExport } from '../../admin/components/excel-import-export'
 import { Can } from '../../auth/components/can'
 import {
   createInstitution,
@@ -380,6 +381,9 @@ export default function InstitutionListPage() {
                   : 'No institutions yet'
               }
               toolbarFilters={listFilters}
+              toolbarActions={
+                <ExcelImportExport resource="institutions" module="institutions" />
+              }
             />
           </div>
         ) : null}
