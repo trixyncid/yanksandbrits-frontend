@@ -47,7 +47,7 @@ function statusLabel(status: PaidLeaveStatus) {
     return 'Pending'
   }
 
-  return 'Void'
+  return 'Rejected'
 }
 
 export const paidLeaveListColumns: ColumnDef<PaidLeaveListItem>[] = [

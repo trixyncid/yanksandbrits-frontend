@@ -1,12 +1,25 @@
+import { useSearch } from '@tanstack/react-router'
 import { ClipboardList } from 'lucide-react'
 
 import { PageHeader } from '../../../shared/components/page'
 import { AdminShell } from '../../admin/components/admin-shell'
 import { PredictionTestForm } from '../components/prediction-test-form'
+import { emptyPredictionTestFormValues } from '../api/prediction-tests-api'
 import { usePredictionTestForm } from '../hooks/use-prediction-test-form'
 
 export default function PredictionTestCreatePage() {
-  const form = usePredictionTestForm({ mode: 'create' })
+  const { studentId, branchId } = useSearch({ strict: false }) as {
+    studentId?: string
+    branchId?: string
+  }
+  const form = usePredictionTestForm({
+    mode: 'create',
+    initialValues: {
+      ...emptyPredictionTestFormValues,
+      studentId: studentId ?? '',
+      branchId: branchId ?? '',
+    },
+  })
 
   return (
     <AdminShell mainClassName="px-3 py-4 sm:px-5 sm:py-5">

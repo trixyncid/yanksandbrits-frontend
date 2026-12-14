@@ -9,6 +9,7 @@ import {
 } from '../../../shared/components/data-table'
 import { useSessionState } from '../../../shared/hooks/use-session-state'
 import { AdminShell } from '../../admin/components/admin-shell'
+import { ExcelImportExport } from '../../admin/components/excel-import-export'
 import { STAFF_TYPE_OPTIONS } from '../../users/api/users-api'
 import { ProgramHero } from '../components/program-hero'
 import { programListColumns } from '../components/program-list-columns'
@@ -172,6 +173,9 @@ export default function ProgramListPage() {
                   : 'No programs yet'
               }
               toolbarFilters={listFilters}
+              toolbarActions={
+                <ExcelImportExport resource="programs" module="programs" />
+              }
             />
           </div>
         ) : null}

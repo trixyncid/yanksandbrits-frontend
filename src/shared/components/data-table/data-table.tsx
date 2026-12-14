@@ -40,6 +40,8 @@ type DataTableProps<TData> = {
   pageSizeOptions?: number[]
   initialPageSize?: number
   toolbarActions?: ReactNode
+  /** Stage or queue tabs, on their own row between the title and search. */
+  toolbarTabs?: ReactNode
   /** Renders above the title/search header row (e.g. list filters). */
   toolbarFilters?: ReactNode
   emptyMessage?: string
@@ -126,6 +128,7 @@ export function DataTable<TData>({
   pageSizeOptions = DEFAULT_PAGE_SIZE_OPTIONS,
   initialPageSize = 10,
   toolbarActions,
+  toolbarTabs,
   toolbarFilters,
   emptyMessage = 'No data found',
   maxHeight = '65vh',
@@ -253,6 +256,7 @@ export function DataTable<TData>({
         }}
         searchPlaceholder={searchPlaceholder}
         actions={toolbarActions}
+        tabs={toolbarTabs}
         filters={toolbarFilters}
         variant={variant}
         searchVariant={searchVariant}

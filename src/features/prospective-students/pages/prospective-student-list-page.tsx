@@ -6,7 +6,7 @@ import {
   ClearListFiltersButton,
   DataTable,
   ListFilterSearchSelect,
-  ListFilterSelect,
+  ListTabs,
   ListToolbarFilters,
 } from '../../../shared/components/data-table'
 import {
@@ -28,7 +28,10 @@ import { useProspectiveStudentsQuery } from '../hooks/use-prospective-students-q
 import type { ProspectiveStudentListItem } from '../types/prospective-student'
 
 function filterProspectiveStudent(row: ProspectiveStudentListItem, search: string) {
-  return row.fullName.toLowerCase().includes(search)
+  return [row.fullName, row.phone, row.email, row.srNumber]
+    .join(' ')
+    .toLowerCase()
+    .includes(search)
 }
 
 const isReadyToEnroll = (lead: { canEnroll: boolean; isStudent: boolean }) =>
@@ -45,11 +48,12 @@ const EMPTY_FILTERS: ProspectiveStudentListFilterState = {
   status: '',
 }
 
-const STATUS_FILTER_OPTIONS = [
+// In journey order: Consult → Prediction Test → payment in (ready) → Enrolled.
+const STAGE_TABS = [
   { value: '', label: 'All' },
-  { value: 'ready', label: 'Ready to enroll' },
   { value: 'consult', label: 'Consult' },
-  { value: 'prediction_test', label: 'Pre-Test' },
+  { value: 'prediction_test', label: 'Prediction Test' },
+  { value: 'ready', label: 'Ready to enroll' },
   { value: 'enrolled', label: 'Enrolled' },
   { value: 'cancelled', label: 'Cancelled' },
 ]
@@ -109,23 +113,31 @@ export default function ProspectiveStudentListPage() {
   const setStatus = (status: string) =>
     setFilters((current) => ({ ...current, status }))
 
-  const clearFilters = () => setFilters({ ...EMPTY_FILTERS })
-
   function openCreate() {
     void navigate({ to: '/prospective-students/new' })
   }
 
-  const listFilters = (
+  const stageTabs = (
+    <ListTabs
+      ariaLabel="Filter by stage"
+      value={statusFilter}
+      onChange={setStatus}
+      tabs={STAGE_TABS.map((tab) => ({
+        ...tab,
+        count: !loaded
+          ? null
+          : tab.value === ''
+            ? allLeads.length
+            : tab.value === 'ready'
+              ? allLeads.filter(isReadyToEnroll).length
+              : allLeads.filter((lead) => lead.status === tab.value).length,
+      }))}
+    />
+  )
+
+  const listFilters = hideCounsellorFilter ? null : (
     <ListToolbarFilters>
-      <ListFilterSelect
-        label="Status"
-        ariaLabel="Filter by status"
-        value={statusFilter}
-        onChange={setStatus}
-        options={STATUS_FILTER_OPTIONS}
-      />
-      {hideCounsellorFilter ? null : (
-        <ListFilterSearchSelect
+      <ListFilterSearchSelect
         label="Counsellor"
         ariaLabel="Filter by counsellor"
         value={filters.counsellorId}
@@ -136,11 +148,11 @@ export default function ProspectiveStudentListPage() {
         disabled={counsellorsQuery.isLoading}
         searchPlaceholder="Search by name or PIN"
         emptyMessage="No counsellors found"
-        />
-      )}
+      />
       <ClearListFiltersButton
-        visible={hasActiveFilters}
-        onClear={clearFilters}
+        visible={Boolean(filters.counsellorId)}
+        label="Clear counsellor"
+        onClear={() => setFilters((current) => ({ ...current, counsellorId: '' }))}
         className="h-10 rounded-full border-transparent bg-ink text-white hover:bg-ink-soft hover:text-white"
       />
     </ListToolbarFilters>
@@ -161,9 +173,6 @@ export default function ProspectiveStudentListPage() {
               label: 'Leads',
               value: loaded ? allLeads.length : '–',
               icon: Inbox,
-              hint: 'Show every lead',
-              active: !statusFilter,
-              onSelect: () => setStatus(''),
             },
             {
               id: 'ready',
@@ -171,19 +180,13 @@ export default function ProspectiveStudentListPage() {
               value: readyCount,
               icon: UserCheck,
               caption: 'Payment plan in, not enrolled yet',
-              hint: 'Show leads ready to enroll',
-              active: statusFilter === 'ready',
-              onSelect: () => setStatus(statusFilter === 'ready' ? '' : 'ready'),
             },
             {
               id: 'prediction-test',
-              label: 'Pre-Test',
+              label: 'Prediction Test',
               value: countStatus('prediction_test'),
               icon: ClipboardCheck,
               caption: 'Taking the prediction test',
-              hint: 'Show leads at the pre-test stage',
-              active: statusFilter === 'prediction_test',
-              onSelect: () => setStatus('prediction_test'),
             },
             {
               id: 'enrolled',
@@ -191,9 +194,6 @@ export default function ProspectiveStudentListPage() {
               value: countStatus('enrolled'),
               icon: GraduationCap,
               caption: 'Became students',
-              hint: 'Show enrolled leads',
-              active: statusFilter === 'enrolled',
-              onSelect: () => setStatus('enrolled'),
             },
           ]}
           spotlight={
@@ -231,7 +231,7 @@ export default function ProspectiveStudentListPage() {
               totalLabel="leads"
               columns={columns}
               data={leads}
-              searchPlaceholder="Search by student name..."
+              searchPlaceholder="Search name, phone, email or SR number..."
               searchVariant="pill"
               globalFilterFn={filterProspectiveStudent}
               initialPageSize={10}
@@ -240,6 +240,7 @@ export default function ProspectiveStudentListPage() {
                   ? 'No leads match these filters'
                   : 'No student responses yet'
               }
+              toolbarTabs={stageTabs}
               toolbarFilters={listFilters}
             />
           </div>

@@ -10,7 +10,7 @@ export const LEAD_STATUS_META: Record<
     dot: 'bg-brand-500',
   },
   prediction_test: {
-    label: 'Pre-Test',
+    label: 'Prediction Test',
     pill: 'bg-amber-50 text-amber-700',
     dot: 'bg-amber-500',
   },

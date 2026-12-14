@@ -51,6 +51,7 @@ import {
 import { studentGroupQueryKeys } from '../../student-groups/api/student-group-query-keys'
 import { useProgramsQuery } from '../../programs/hooks/use-programs-query'
 import { useEligibleStudentsQuery } from '../hooks/use-tutor-allocations-query'
+import type { StaffUserOption } from '../../users/api/users-api'
 import { useTutorOptionsQuery } from '../../users/hooks/use-user-options'
 import { skillSessionSlots } from '../lib/session-layout'
 import {
@@ -181,6 +182,12 @@ function FieldLabel({
   )
 }
 
+/** Shows each tutor's current load so the academic leader can spread sessions. */
+function tutorLabel(tutor: StaffUserOption) {
+  const sessions = tutor.totalSessions ?? 0
+  return `${tutor.pin} | ${tutor.fullName} · ${sessions} session${sessions === 1 ? '' : 's'}`
+}
+
 export function TutorAllocationForm({
   mode,
   values,
@@ -305,6 +312,7 @@ export function TutorAllocationForm({
   const allTutorsQuery = useTutorOptionsQuery({
     staffType: null,
     enabled: canEditTutors && showAdditional,
+    withSessions: true,
   })
   const tutorsQuery = useTutorOptionsQuery({
     staffType: tutorStaffType,
@@ -312,16 +320,18 @@ export function TutorAllocationForm({
       canEditTutors &&
       Boolean(tutorStaffType) &&
       !isGeneralEnglishCourse(selectedProgramCourse),
+    withSessions: true,
   })
   const generalEnglishTutorsQuery = useTutorOptionsQuery({
     staffType: 'English',
     enabled: canEditTutors && isGeneralEnglishCourse(selectedProgramCourse),
+    withSessions: true,
   })
   const tutorOptions = useMemo(
     () =>
       (tutorsQuery.data ?? []).map((tutor) => ({
         value: tutor.id,
-        label: `${tutor.pin} | ${tutor.fullName}`,
+        label: tutorLabel(tutor),
         keywords: `${tutor.pin} ${tutor.fullName} ${tutor.email}`,
       })),
     [tutorsQuery.data],
@@ -330,7 +340,7 @@ export function TutorAllocationForm({
     () =>
       (generalEnglishTutorsQuery.data ?? []).map((tutor) => ({
         value: tutor.id,
-        label: `${tutor.pin} | ${tutor.fullName}`,
+        label: tutorLabel(tutor),
         keywords: `${tutor.pin} ${tutor.fullName} ${tutor.email}`,
       })),
     [generalEnglishTutorsQuery.data],
@@ -512,7 +522,7 @@ export function TutorAllocationForm({
       )
       .map((tutor) => ({
         value: tutor.id,
-        label: `${tutor.pin} | ${tutor.fullName}`,
+        label: tutorLabel(tutor),
         keywords: `${tutor.pin} ${tutor.fullName} ${tutor.email}`,
       }))
   }

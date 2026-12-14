@@ -1,13 +1,13 @@
 import type { ColumnDef } from '@tanstack/react-table'
 
-import { Mail, Phone, Users } from 'lucide-react'
+import { BookOpen, Mail, Phone, Users } from 'lucide-react'
 
 import { DataTableColumnHeader } from '../../../shared/components/data-table'
 import { courseLabel } from '../api/prospective-students-api'
 import { getInitials } from '../lib/lead-status'
 import { leadNextStep } from '../lib/lead-next-step'
 import type { ProspectiveStudentListItem } from '../types/prospective-student'
-import { LeadStatusPill } from './lead-status-pill'
+import { LeadJourneyProgress } from './lead-journey-progress'
 import { ProspectiveStudentActionsCell } from './prospective-student-actions-cell'
 
 function formatDate(value: string) {
@@ -79,35 +79,24 @@ export const prospectiveStudentListColumns = (
               <span className="truncate">{row.original.email}</span>
             </p>
           ) : null}
+          {row.original.course ? (
+            <span className="mt-1 flex w-fit max-w-full items-center gap-1 rounded-full bg-brand-50 px-2 py-0.5 text-[11px] font-semibold text-brand-700">
+              <BookOpen aria-hidden className="size-3 shrink-0" />
+              <span className="truncate">{courseLabel(row.original.course)}</span>
+            </span>
+          ) : null}
         </div>
-      </div>
-    ),
-  },
-  {
-    accessorKey: 'course',
-    header: ({ column }) => (
-      <DataTableColumnHeader column={column} title="Course" align="center" />
-    ),
-    cell: ({ row }) => (
-      <div className="text-center">
-        {row.original.course ? (
-          <span className="inline-flex rounded-full bg-canvas px-2.5 py-1 text-xs font-semibold text-ink">
-            {courseLabel(row.original.course)}
-          </span>
-        ) : (
-          <span className="text-xs text-slate-400">-</span>
-        )}
       </div>
     ),
   },
   {
     accessorKey: 'status',
     header: ({ column }) => (
-      <DataTableColumnHeader column={column} title="Status" align="center" />
+      <DataTableColumnHeader column={column} title="Progress" align="center" />
     ),
     cell: ({ row }) => (
-      <div className="text-center">
-        <LeadStatusPill status={row.original.status} />
+      <div className="flex min-w-[9rem] flex-col items-center text-center">
+        <LeadJourneyProgress lead={row.original} />
         <p className="mt-1 text-xs text-slate-500">{leadNextStep(row.original).text}</p>
       </div>
     ),

@@ -104,6 +104,14 @@ export function canViewDigitalMarketingPerformance(
 }
 
 /** Tutor role users who get the personal performance home. */
+/** Students sign in to the same app but only see their own portal pages. */
+export function isStudentUser(
+  user: Pick<AuthUser, 'roles' | 'is_student'> | null | undefined,
+): boolean {
+  if (!user) return false
+  return Boolean(user.is_student) || hasAuthRole(user, 'student')
+}
+
 export function isTutorUser(
   user: Pick<AuthUser, 'roles' | 'is_tutor'> | null | undefined,
 ): boolean {

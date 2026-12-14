@@ -127,7 +127,7 @@ function PaidLeaveEditForm({
   const statusBadge = {
     approved: 'Approved',
     pending: 'Pending',
-    void: 'Void',
+    void: 'Rejected',
   }[leave.status]
 
   return (

@@ -227,3 +227,35 @@ export const emptyPaidLeaveFormValues: PaidLeaveFormValues = {
   status: 'pending',
   filesFile: null,
 }
+
+export type LeaveRequestValues = {
+  startDate: string
+  endDate: string
+  notes: string
+  file: File | null
+}
+
+/** The signed-in person's own leave, for their profile. */
+export async function fetchMyPaidLeaves(): Promise<PaidLeaveListItem[]> {
+  const { data } = await httpClient.get<ApiSuccessEnvelope<PaidLeaveDto[]>>(
+    adminPath('/paid-leaves/mine'),
+  )
+  return (data.data ?? []).map((dto) => mapPaidLeave(dto, new Map()))
+}
+
+/** Request leave for yourself; it stays pending until a branch manager decides. */
+export async function requestPaidLeave(values: LeaveRequestValues): Promise<void> {
+  const body = new FormData()
+  body.append('start_date', values.startDate)
+  body.append('end_date', values.endDate)
+  if (values.notes.trim()) body.append('notes', values.notes.trim())
+  if (values.file) body.append('files', values.file)
+  await httpClient.post(adminPath('/paid-leaves/mine'), body, {
+    headers: multipartHeaders,
+    timeout: 60000,
+  })
+}
+
+export async function withdrawPaidLeave(id: string): Promise<void> {
+  await httpClient.delete(adminPath(`/paid-leaves/mine/${id}`))
+}

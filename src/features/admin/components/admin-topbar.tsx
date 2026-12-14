@@ -18,7 +18,7 @@ import { cn } from '../../../shared/lib/cn'
 import { useLogoutConfirm } from '../../auth/hooks/use-logout-confirm'
 import { filterNavigationForUser } from '../../auth/lib/navigation-access'
 import { useAuthStore } from '../../auth/store/auth-store'
-import { useNotificationsStore } from '../../notifications/store/notifications-store'
+import { useUnreadCountQuery } from '../../notifications/api/use-notifications'
 import { getUserInitials } from '../../profile/data/current-user-placeholder'
 import { getAuthPosition } from '../../profile/lib/build-current-user-profile'
 import { isMacPlatform, searchablePages } from '../lib/page-search'
@@ -61,9 +61,7 @@ export function AdminTopbar({ onOpenSidebar }: AdminTopbarProps) {
   const displayEmail = authUser?.email || '—'
   const displayPosition = authUser ? getAuthPosition(authUser) : 'Staff'
   const firstName = getFirstName(displayName)
-  const unreadCount = useNotificationsStore(
-    (state) => state.items.filter((item) => !item.read).length,
-  )
+  const unreadCount = useUnreadCountQuery().data ?? 0
   const navigation = useMemo(() => filterNavigationForUser(authUser), [authUser])
   const canOpenSchedule = useMemo(
     () => searchablePages(navigation).some(({ item }) => item.to === '/full-schedule'),

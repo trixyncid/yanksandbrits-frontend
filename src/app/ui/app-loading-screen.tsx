@@ -1,3 +1,5 @@
+import ybLogo from '../../assets/branding/yb-logo.svg'
+
 export function AppLoadingScreen() {
   return (
     <div
@@ -20,7 +22,7 @@ export function AppLoadingScreen() {
             className="absolute inset-0 rounded-full bg-white shadow-[0_24px_48px_-24px_rgba(20,27,58,0.35)]"
           />
           <img
-            src="/logo.svg"
+            src={ybLogo}
             alt="Yanks and Brits"
             className="relative h-20 w-auto object-contain"
           />

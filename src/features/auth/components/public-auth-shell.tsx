@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 
-import ynbLogo from '../../../assets/branding/ynb-logo.png'
+import ybLogo from '../../../assets/branding/yb-logo.svg'
 import { Card } from '../../../shared/components/ui/card'
 
 type PublicAuthShellProps = {
@@ -23,9 +23,9 @@ export function PublicAuthShell({
           <Card className="w-full max-w-md px-7 py-8 sm:px-9">
             <div className="mb-8 text-center">
               <img
-                src={ynbLogo}
+                src={ybLogo}
                 alt="Yanks and Brits logo"
-                className="mx-auto mb-5 h-28 w-auto object-contain"
+                className="mx-auto mb-6 h-auto w-full max-w-xs object-contain"
               />
               <h2 className="text-2xl font-bold text-[#4274B9]">{title}</h2>
               <p className="mt-2 text-sm text-slate-500">{description}</p>

@@ -15,7 +15,7 @@ import {
 
 type NavUser = Pick<
   AuthUser,
-  'permissions' | 'is_superuser' | 'roles' | 'is_marketing' | 'is_tutor'
+  'permissions' | 'is_superuser' | 'roles' | 'is_marketing' | 'is_tutor' | 'is_student'
 >
 
 export function filterNavigationForUser(

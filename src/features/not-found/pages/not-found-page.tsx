@@ -5,6 +5,7 @@ import { PageBackdrop } from '../../../shared/components/page'
 import { Button } from '../../../shared/components/ui/button'
 import { getDefaultStaffPath } from '../../auth/lib/route-access'
 import { useAuthStore } from '../../auth/store/auth-store'
+import ybLogo from '../../../assets/branding/yb-logo.svg'
 
 export default function NotFoundPage() {
   const navigate = useNavigate()
@@ -18,7 +19,7 @@ export default function NotFoundPage() {
       <PageBackdrop theme="sky" pattern="rings" />
       <div className="relative w-full max-w-lg animate-in fade-in slide-in-from-bottom-2 text-center">
         <img
-          src="/logo.svg"
+          src={ybLogo}
           alt="Yanks and Brits"
           className="mx-auto h-14 w-auto object-contain"
         />

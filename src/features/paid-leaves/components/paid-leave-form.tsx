@@ -103,8 +103,8 @@ const STATUS_CHOICES: {
   },
   {
     value: 'void',
-    label: 'Void',
-    hint: 'Cancelled or turned down',
+    label: 'Rejected',
+    hint: 'Turned down or cancelled',
     dot: 'bg-slate-400',
   },
 ]

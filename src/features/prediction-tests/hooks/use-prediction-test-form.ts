@@ -198,7 +198,7 @@ export function usePredictionTestForm({
         queryKey: predictionTestQueryKeys.all,
       })
       if (mode === 'create') {
-        // Adding a test moves the prospect to Pre-Test.
+        // Adding a test moves the prospect to Prediction Test.
         await queryClient.invalidateQueries({
           queryKey: prospectiveStudentQueryKeys.all,
         })

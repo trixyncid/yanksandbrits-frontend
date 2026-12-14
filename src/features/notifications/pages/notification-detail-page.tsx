@@ -1,6 +1,6 @@
 import { useNavigate, useParams } from '@tanstack/react-router'
 import { format, formatDistanceToNow } from 'date-fns'
-import { ArrowLeft, BellOff, Trash2 } from 'lucide-react'
+import { ArrowLeft, ArrowRight, BellOff, Trash2 } from 'lucide-react'
 import { useEffect } from 'react'
 
 import { EmptyState, PageHeader } from '../../../shared/components/page'
@@ -8,24 +8,32 @@ import { Button } from '../../../shared/components/ui/button'
 import { cn } from '../../../shared/lib/cn'
 import { requestDeleteConfirm } from '../../../shared/lib/delete-confirm-store'
 import { notify } from '../../../shared/lib/notify'
-import { AdminShell } from '../../admin/components/admin-shell'
-import { notificationCategoryMeta } from '../config/category-meta'
-import { useNotificationsStore } from '../store/notifications-store'
+import { RoleShell } from '../../student-portal/components/student-shell'
+import {
+  useDeleteNotificationMutation,
+  useMarkReadMutation,
+  useNotificationsQuery,
+} from '../api/use-notifications'
+import { categoryMeta } from '../config/category-meta'
+import { notificationLink } from '../lib/notification-link'
+import { useAuthStore } from '../../auth/store/auth-store'
+import { isStudentUser } from '../../auth/types/auth'
 
 export default function NotificationDetailPage() {
   const navigate = useNavigate()
   const { notificationId } = useParams({ strict: false }) as {
     notificationId: string
   }
-  const item = useNotificationsStore((state) => state.getById(notificationId))
-  const markRead = useNotificationsStore((state) => state.markRead)
-  const remove = useNotificationsStore((state) => state.remove)
+  const isStudent = isStudentUser(useAuthStore((state) => state.user))
+  const inboxQuery = useNotificationsQuery()
+  const item = inboxQuery.data?.find((entry) => entry.id === notificationId)
+  const { mutate: markRead } = useMarkReadMutation()
+  const remove = useDeleteNotificationMutation()
+  const unreadId = item && !item.read ? item.id : null
 
   useEffect(() => {
-    if (item && !item.read) {
-      markRead(item.id)
-    }
-  }, [item, markRead])
+    if (unreadId) markRead(unreadId)
+  }, [unreadId, markRead])
 
   function handleDelete() {
     if (!item) {
@@ -36,20 +44,30 @@ export default function NotificationDetailPage() {
     requestDeleteConfirm({
       title: 'Delete this notification?',
       description: `"${current.title}" will be removed from your inbox.`,
-      onConfirm: () => {
-        remove(current.id)
-        notify('success', {
-          title: 'Notification deleted',
-          description: `"${current.title}" was removed from your inbox.`,
-        })
-        void navigate({ to: '/notifications' })
-      },
+      onConfirm: () =>
+        remove.mutate(current.id, {
+          onSuccess: () => {
+            notify('success', {
+              title: 'Notification deleted',
+              description: `"${current.title}" was removed from your inbox.`,
+            })
+            void navigate({ to: '/notifications' })
+          },
+        }),
     })
+  }
+
+  if (inboxQuery.isPending) {
+    return (
+      <RoleShell mainClassName="px-3 py-4 sm:px-5 sm:py-5">
+        <p className="py-10 text-center text-sm text-slate-500">Loading notification…</p>
+      </RoleShell>
+    )
   }
 
   if (!item) {
     return (
-      <AdminShell mainClassName="px-3 py-4 sm:px-5 sm:py-5">
+      <RoleShell mainClassName="px-3 py-4 sm:px-5 sm:py-5">
         <EmptyState
           className="mx-auto max-w-2xl"
           icon={BellOff}
@@ -65,15 +83,16 @@ export default function NotificationDetailPage() {
             </Button>
           }
         />
-      </AdminShell>
+      </RoleShell>
     )
   }
 
-  const meta = notificationCategoryMeta[item.category]
+  const meta = categoryMeta(item.category)
   const Icon = meta.icon
+  const link = notificationLink(item, isStudent)
 
   return (
-    <AdminShell mainClassName="px-3 py-4 sm:px-5 sm:py-5">
+    <RoleShell mainClassName="px-3 py-4 sm:px-5 sm:py-5">
       <div className="mx-auto max-w-3xl space-y-3">
         <PageHeader
           backTo="/notifications"
@@ -122,28 +141,20 @@ export default function NotificationDetailPage() {
             {item.body}
           </p>
 
-          <dl className="grid gap-2 sm:grid-cols-3">
-            <div className="rounded-2xl bg-canvas px-3.5 py-2.5">
-              <dt className="text-xs font-medium text-slate-500">Reference</dt>
-              <dd className="mt-0.5 text-sm font-semibold text-ink">
-                {item.reference ?? '—'}
-              </dd>
-            </div>
-            <div className="rounded-2xl bg-canvas px-3.5 py-2.5">
-              <dt className="text-xs font-medium text-slate-500">Branch</dt>
-              <dd className="mt-0.5 text-sm font-semibold text-ink">
-                {item.branch ?? '—'}
-              </dd>
-            </div>
-            <div className="rounded-2xl bg-canvas px-3.5 py-2.5">
-              <dt className="text-xs font-medium text-slate-500">From</dt>
-              <dd className="mt-0.5 text-sm font-semibold text-ink">
-                {item.actor ?? '—'}
-              </dd>
-            </div>
-          </dl>
+          {item.detail ? (
+            <p className="text-sm leading-relaxed whitespace-pre-line text-slate-500">
+              {item.detail}
+            </p>
+          ) : null}
+
+          {link ? (
+            <Button variant="ink" onClick={() => void navigate({ to: link.to })}>
+              {link.label}
+              <ArrowRight className="size-4" />
+            </Button>
+          ) : null}
         </article>
       </div>
-    </AdminShell>
+    </RoleShell>
   )
 }

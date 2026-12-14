@@ -67,7 +67,7 @@ export function PaidLeaveOverview({
     },
     {
       id: 'void',
-      label: 'Void',
+      label: 'Rejected',
       count: stats.voided,
       pct: stats.voidPct,
       icon: <XCircle className="size-4" />,
@@ -129,7 +129,7 @@ export function PaidLeaveOverview({
                     <div
                       className="bg-rose-300 transition-all duration-700"
                       style={{ width: `${stats.voidPct}%` }}
-                      title={`Void ${stats.voidPct}%`}
+                      title={`Rejected ${stats.voidPct}%`}
                     />
                   </>
                 ) : null}
@@ -145,7 +145,7 @@ export function PaidLeaveOverview({
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <span className="size-1.5 rounded-full bg-rose-300" />
-                  Void
+                  Rejected
                 </span>
               </div>
             </div>

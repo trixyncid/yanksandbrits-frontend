@@ -558,7 +558,7 @@ export function ProspectiveStudentForm({
                   }
                 >
                   <option value="consult">Consult</option>
-                  <option value="prediction_test">Pre-Test</option>
+                  <option value="prediction_test">Prediction Test</option>
                   {values.status === 'enrolled' ? (
                     <option value="enrolled">Enrolled</option>
                   ) : null}

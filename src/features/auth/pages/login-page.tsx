@@ -2,6 +2,7 @@ import { PageBackdrop } from '../../../shared/components/page'
 import { AdminAccessBadge } from '../components/admin-access-badge'
 import { LoginForm } from '../components/login-form'
 import { LoginHighlights } from '../components/login-highlights'
+import ybLogo from '../../../assets/branding/yb-logo.svg'
 
 export default function LoginPage() {
   return (
@@ -12,7 +13,7 @@ export default function LoginPage() {
 
         <div className="relative flex items-center justify-between gap-4">
           <img
-            src="/logo.svg"
+            src={ybLogo}
             alt="Yanks and Brits"
             className="h-14 w-auto object-contain brightness-0 invert sm:h-16"
           />
@@ -20,16 +21,16 @@ export default function LoginPage() {
         </div>
 
         <p className="relative mt-5 pb-4 text-sm font-medium text-white/85 lg:hidden">
-          The staff portal for everyone at Yanks &amp; Brits.
+          One sign-in for Yanks &amp; Brits staff and students.
         </p>
 
         <div className="relative mt-8 hidden max-w-xl lg:block">
           <h1 className="animate-in fade-in slide-in-from-bottom-2 text-4xl leading-tight font-bold tracking-tight text-white drop-shadow-sm xl:text-5xl">
-            One place for the whole Yanks &amp; Brits team.
+            One place for everyone at Yanks &amp; Brits.
           </h1>
           <p className="mt-4 max-w-md text-base font-medium text-white/80">
-            Tutors, counsellors, academic leaders, finance and managers: sign
-            in to pick up your day, across every branch.
+            Students follow their classes, progress and payments. Staff pick
+            up their day, across every branch.
           </p>
         </div>
 

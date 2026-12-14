@@ -5,6 +5,7 @@ import { PageBackdrop } from '../../shared/components/page'
 import { Button } from '../../shared/components/ui/button'
 import { getDefaultStaffPath } from '../../features/auth/lib/route-access'
 import { useAuthStore } from '../../features/auth/store/auth-store'
+import ybLogo from '../../assets/branding/yb-logo.svg'
 
 function errorMessage(error: unknown) {
   if (error instanceof Error && error.message.trim()) {
@@ -24,7 +25,7 @@ export function RouteErrorScreen({ error, reset }: ErrorComponentProps) {
       <PageBackdrop theme="sky" pattern="waves" />
       <div className="relative w-full max-w-lg animate-in fade-in slide-in-from-bottom-2 rounded-[1.75rem] bg-white p-8 text-center shadow-[0_32px_64px_-32px_rgba(20,27,58,0.45)]">
         <img
-          src="/logo.svg"
+          src={ybLogo}
           alt="Yanks and Brits"
           className="mx-auto h-12 w-auto object-contain"
         />

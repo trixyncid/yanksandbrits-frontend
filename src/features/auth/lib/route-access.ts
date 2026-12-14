@@ -5,6 +5,7 @@ import {
   canViewDigitalMarketingPerformance,
   canViewFinancePerformance,
   canViewMarketingPerformance,
+  isStudentUser,
   isTutorUser,
   type AuthUser,
 } from '../types/auth'
@@ -71,13 +72,22 @@ export function canAccessRoute(
   user:
     | Pick<
         AuthUser,
-        'permissions' | 'is_superuser' | 'roles' | 'is_marketing' | 'is_tutor'
+        'permissions' | 'is_superuser' | 'roles' | 'is_marketing' | 'is_tutor' | 'is_student'
       >
     | null
     | undefined,
   pathname: string,
 ): boolean {
   if (!user) {
+    return false
+  }
+
+  // Students only get their portal and their inbox; staff pages call staff APIs.
+  const studentPage = pathname === '/student' || pathname.startsWith('/notifications')
+  if (isStudentUser(user)) {
+    return studentPage
+  }
+  if (pathname === '/student') {
     return false
   }
 
@@ -131,6 +141,11 @@ export function canAccessRoute(
 
   if (user.is_superuser) {
     return true
+  }
+
+  // The Paid Leave list is for approving; everyone else requests leave on /profile.
+  if (pathname === '/paid-leaves' || pathname.startsWith('/paid-leaves/')) {
+    return hasAuthRole(user, 'branch-manager') || hasAuthRole(user, 'manager')
   }
 
   if (
@@ -212,9 +227,12 @@ export function canDeleteModule(
 export function getDefaultStaffPath(
   user: Pick<
     AuthUser,
-    'permissions' | 'is_superuser' | 'roles' | 'is_marketing' | 'is_tutor'
+    'permissions' | 'is_superuser' | 'roles' | 'is_marketing' | 'is_tutor' | 'is_student'
   > | null | undefined,
 ): string {
+  if (isStudentUser(user)) {
+    return '/student'
+  }
   const candidates = [
     '/tutor-dashboard',
     '/marketing-dashboard',

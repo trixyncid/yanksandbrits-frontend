@@ -9,6 +9,7 @@ import {
 } from '../../../shared/components/data-table'
 import { useSessionState } from '../../../shared/hooks/use-session-state'
 import { AdminShell } from '../../admin/components/admin-shell'
+import { ExcelImportExport } from '../../admin/components/excel-import-export'
 import { BranchHero } from '../components/branch-hero'
 import { branchListColumns } from '../components/branch-list-columns'
 import {
@@ -138,6 +139,9 @@ export default function BranchListPage() {
                   : 'No branches yet'
               }
               toolbarFilters={listFilters}
+              toolbarActions={
+                <ExcelImportExport resource="branches" module="branches" />
+              }
             />
           </div>
         ) : null}

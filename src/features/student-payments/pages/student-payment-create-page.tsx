@@ -48,7 +48,7 @@ export default function StudentPaymentCreatePage() {
           title="Add payment plan"
           description={
             prefilledProspectiveStudentId
-              ? 'Set the fee and schedule for this Consult or Pre-Test prospect. You can enroll them while the payment is still pending.'
+              ? 'Set the fee and schedule for this Consult or Prediction Test prospect. You can enroll them while the payment is still pending.'
               : 'Choose who it is for, set the fee, then record the installments.'
           }
           icon={Wallet}

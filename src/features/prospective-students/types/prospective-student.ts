@@ -55,6 +55,25 @@ export type ProspectiveStudentListItem = {
   responseSize: number
   /** Everyone in the response, this student included (detail view only). */
   responseStudents: { id: string; fullName: string; status: ProspectiveStudentStatus }[]
+  /** Prediction test, payment plan and student record (detail view only). */
+  journey: LeadJourney | null
+}
+
+export type LeadJourney = {
+  predictionTest: {
+    id: string
+    feeStatus: 'pending' | 'approved' | 'void'
+    amount: number
+    scored: boolean
+  } | null
+  payment: {
+    id: string
+    plan: 'full' | 'two'
+    amountDue: number
+    paid: number
+    complete: boolean
+  } | null
+  studentId: string | null
 }
 
 export type ProspectiveStudentFormValues = {

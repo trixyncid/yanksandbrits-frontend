@@ -207,6 +207,16 @@ type PredictionTestFormProps = {
   onDelete?: () => void
 }
 
+/** Splits the form into its two jobs: the test fee and the scores. */
+function PartHeading({ title, description }: { title: string; description: string }) {
+  return (
+    <div className="px-1 pt-2">
+      <h2 className="text-sm font-bold tracking-wide text-ink uppercase">{title}</h2>
+      <p className="text-xs text-slate-500">{description}</p>
+    </div>
+  )
+}
+
 function SummaryRow({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex items-center justify-between gap-3 rounded-2xl bg-canvas px-3.5 py-2.5">
@@ -531,7 +541,7 @@ export function PredictionTestForm({
   const paymentSection = hidePayment ? null : (
         <FormSectionCard
           icon={CircleDollarSign}
-          title="Payment"
+          title="Fee and proof"
           description={
             paymentLocked
               ? 'This payment has been approved, so it can no longer be changed. Contact Finance if something needs fixing.'
@@ -832,6 +842,230 @@ export function PredictionTestForm({
     </FormSectionCard>
   )
 
+  const scoresPart = (
+    <>
+      <PartHeading
+        title="Scores"
+        description="Entered after the student finishes the test, by the counsellor or the assigned test tutor."
+      />
+          {showGeneralEnglishTutor ? (
+            <FormSectionCard
+              icon={Users}
+              title="Tutor"
+              description="This tutor can see and edit the General English prediction test once they are assigned."
+            >
+              <Field
+                label="General English Prediction Test Tutor (Speaking & Writing)"
+                htmlFor="generalEnglishTutorId"
+                error={errors.generalEnglishTutorId}
+              >
+                <SearchableSelect
+                  id="generalEnglishTutorId"
+                  value={values.generalEnglishTutorId}
+                  options={generalEnglishTutorOptions}
+                  onChange={(next) => onChange('generalEnglishTutorId', next)}
+                  placeholder="Select tutor..."
+                  searchPlaceholder="Search tutors..."
+                  disabled={generalEnglishTutorsQuery.isLoading}
+                  clearable
+                  emptyMessage="No English tutors found"
+                />
+              </Field>
+            </FormSectionCard>
+          ) : null}
+          <FormSectionCard
+            icon={ClipboardCheck}
+            title={
+              isGeneralEnglishCourse(selectedStudentCourse)
+                ? 'Speaking'
+                : 'Prediction Test Score'
+            }
+            description={
+              isNoneCourse(selectedStudentCourse)
+                ? 'No scores are recorded when the prediction test is None.'
+                : isComputerScienceCourse(selectedStudentCourse)
+                  ? 'This placement test does not use language skill scores.'
+                  : isGeneralEnglishCourse(selectedStudentCourse)
+                    ? scoresReadOnly
+                      ? 'Recorded after the student finishes the test.'
+                      : "Tick each descriptor that matches this student's speaking. Comments and notes are optional."
+                    : scoresReadOnly
+                      ? 'Recorded after the student finishes the test.'
+                      : 'Optional. Leave any skill blank until the student finishes the test.'
+            }
+          >
+            {isGeneralEnglishCourse(selectedStudentCourse) ? (
+              <GeneralEnglishChecklist
+                idPrefix="speaking"
+                levels={GENERAL_ENGLISH_SPEAKING_LEVELS}
+                value={values.generalEnglishSpeaking}
+                readOnly={scoresReadOnly}
+                commentMaxLength={GENERAL_ENGLISH_SPEAKING_COMMENT_MAX_LENGTH}
+                notesHint="Optional. Anything else about this speaking assessment."
+                notesPlaceholder="Optional notes about this speaking assessment"
+                onChange={(next) =>
+                  onChange(
+                    'generalEnglishSpeaking',
+                    next as PredictionTestFormValues['generalEnglishSpeaking'],
+                  )
+                }
+              />
+            ) : isNoneCourse(selectedStudentCourse) ||
+              isComputerScienceCourse(selectedStudentCourse) ? (
+              <p className="text-sm text-slate-600">
+                {isNoneCourse(selectedStudentCourse)
+                  ? 'This student has no prediction test, so there are no scores to record.'
+                  : 'Computer Science / IT Placement Test does not use language skill scores.'}
+              </p>
+            ) : (
+              <>
+            {!selectedStudentCourse ? (
+              <p className="text-xs text-slate-500">
+                This student has no prediction test type yet, so the IELTS score
+                set is shown.
+              </p>
+            ) : null}
+            <div className={cn('grid gap-3', scoreGridClass)}>
+              {skillFields.map((skill) => (
+                <ScoreTile
+                  key={skill.key}
+                  label={skill.label}
+                  htmlFor={skill.key}
+                  error={errors[skill.key]}
+                  accent={skill.accent}
+                >
+                  {skill.hint ? (
+                    <p className="-mt-1 mb-1 text-[11px] leading-snug text-slate-400">
+                      {skill.hint}
+                    </p>
+                  ) : null}
+                  {scoresReadOnly ? (
+                    <p className="pl-2.5 text-lg font-semibold text-slate-900 tabular-nums">
+                      {values[skill.key].trim() || '—'}
+                    </p>
+                  ) : (
+                    <Input
+                      id={skill.key}
+                      inputMode="decimal"
+                      value={values[skill.key]}
+                      onChange={(event) => onChange(skill.key, event.target.value)}
+                      placeholder={
+                        isSatCourse(selectedStudentCourse) ? '600' : '6.5'
+                      }
+                      className="border-transparent bg-transparent pl-2.5 pr-1 text-lg font-semibold tabular-nums shadow-none focus-visible:ring-0"
+                    />
+                  )}
+                </ScoreTile>
+              ))}
+            </div>
+              </>
+            )}
+            {!isProgramReviewer && !isCroOnly ? (
+              <div className="border-t border-slate-100 pt-4">
+                <Field
+                  label="Notes"
+                  htmlFor="description"
+                  error={errors.description}
+                  hint="Optional. Anything the reviewer should know about these scores."
+                >
+                  <Textarea
+                    id="description"
+                    value={values.description}
+                    onChange={(event) => onChange('description', event.target.value)}
+                    placeholder="Optional notes about this prediction test"
+                  />
+                </Field>
+              </div>
+            ) : showReadOnlyNotes ? (
+              <div className="border-t border-slate-100 pt-4">
+                <p className="text-xs font-semibold text-slate-500">
+                  Counsellor notes
+                </p>
+                <p className="mt-1.5 whitespace-pre-wrap text-sm leading-relaxed text-slate-700">
+                  {values.description}
+                </p>
+              </div>
+            ) : null}
+          </FormSectionCard>
+
+          {isGeneralEnglishCourse(selectedStudentCourse) ? (
+            <>
+              <FormSectionCard
+                icon={PenLine}
+                title="Writing"
+                description={
+                  scoresReadOnly
+                    ? 'Recorded after the student finishes the test.'
+                    : 'Tick each descriptor that matches this student\'s writing. Comments and notes are optional.'
+                }
+              >
+                <GeneralEnglishChecklist
+                  idPrefix="writing"
+                  levels={GENERAL_ENGLISH_WRITING_LEVELS}
+                  value={values.generalEnglishWriting}
+                  readOnly={scoresReadOnly}
+                  commentMaxLength={GENERAL_ENGLISH_WRITING_COMMENT_MAX_LENGTH}
+                  notesHint="Optional. Anything else about this writing assessment."
+                  notesPlaceholder="Optional notes about this writing assessment"
+                  onChange={(next) =>
+                    onChange(
+                      'generalEnglishWriting',
+                      next as PredictionTestFormValues['generalEnglishWriting'],
+                    )
+                  }
+                />
+              </FormSectionCard>
+              {isTutorReviewer ? null : (
+              <FormSectionCard
+                icon={ClipboardCheck}
+                title="Written Test"
+                description={
+                  scoresReadOnly
+                    ? 'Recorded after the student finishes the test.'
+                    : 'Enter the written test score.'
+                }
+              >
+                <Field
+                  label="Score"
+                  htmlFor="writtenTestScore"
+                  error={errors.writtenTestScore}
+                >
+                  {scoresReadOnly ? (
+                    <p className="text-lg font-semibold text-slate-900 tabular-nums">
+                      {values.writtenTestScore.trim() || '—'}
+                    </p>
+                  ) : (
+                    <Input
+                      id="writtenTestScore"
+                      inputMode="decimal"
+                      value={values.writtenTestScore}
+                      onChange={(event) =>
+                        onChange('writtenTestScore', event.target.value)
+                      }
+                      placeholder="6.5"
+                    />
+                  )}
+                </Field>
+              </FormSectionCard>
+              )}
+            </>
+          ) : null}
+    </>
+  )
+
+  const feePart = paymentSection ? (
+    <>
+      <PartHeading
+        title="Test fee"
+        description="Recorded when the test is booked. Finance approves it."
+      />
+      {paymentSection}
+    </>
+  ) : null
+
+  // Booking and Finance start with the fee; everyone else comes to score.
+  const feeFirst = mode === 'create' || hasAuthRole(authUser, 'finance')
+
   return (
     <form className="space-y-3" onSubmit={handleSubmit} noValidate>
       {isCroOnly ? (
@@ -848,7 +1082,7 @@ export function PredictionTestForm({
         <FormSectionCard
           icon={UserRound}
           title="Student"
-          description="Start here. Payment follows the student’s test type. Scores can wait until they finish the test."
+          description="Start here. The fee follows the student’s test type. Scores can wait until they finish the test."
         >
           <Field
             label="Student"
@@ -890,215 +1124,14 @@ export function PredictionTestForm({
 
       {hasStudent ? (
         <>
-          {paymentSection}
-      {showGeneralEnglishTutor ? (
-        <FormSectionCard
-          icon={Users}
-          title="Tutor"
-          description="This tutor can see and edit the General English prediction test once they are assigned."
-        >
-          <Field
-            label="General English Prediction Test Tutor (Speaking & Writing)"
-            htmlFor="generalEnglishTutorId"
-            error={errors.generalEnglishTutorId}
-          >
-            <SearchableSelect
-              id="generalEnglishTutorId"
-              value={values.generalEnglishTutorId}
-              options={generalEnglishTutorOptions}
-              onChange={(next) => onChange('generalEnglishTutorId', next)}
-              placeholder="Select tutor..."
-              searchPlaceholder="Search tutors..."
-              disabled={generalEnglishTutorsQuery.isLoading}
-              clearable
-              emptyMessage="No English tutors found"
-            />
-          </Field>
-        </FormSectionCard>
-      ) : null}
-      <FormSectionCard
-        icon={ClipboardCheck}
-        title={
-          isGeneralEnglishCourse(selectedStudentCourse)
-            ? 'Speaking'
-            : 'Prediction Test Score'
-        }
-        description={
-          isNoneCourse(selectedStudentCourse)
-            ? 'No scores are recorded when the prediction test is None.'
-            : isComputerScienceCourse(selectedStudentCourse)
-              ? 'This placement test does not use language skill scores.'
-              : isGeneralEnglishCourse(selectedStudentCourse)
-                ? scoresReadOnly
-                  ? 'Recorded after the student finishes the test.'
-                  : "Tick each descriptor that matches this student's speaking. Comments and notes are optional."
-                : scoresReadOnly
-                  ? 'Recorded after the student finishes the test.'
-                  : 'Optional. Leave any skill blank until the student finishes the test.'
-        }
-      >
-        {isGeneralEnglishCourse(selectedStudentCourse) ? (
-          <GeneralEnglishChecklist
-            idPrefix="speaking"
-            levels={GENERAL_ENGLISH_SPEAKING_LEVELS}
-            value={values.generalEnglishSpeaking}
-            readOnly={scoresReadOnly}
-            commentMaxLength={GENERAL_ENGLISH_SPEAKING_COMMENT_MAX_LENGTH}
-            notesHint="Optional. Anything else about this speaking assessment."
-            notesPlaceholder="Optional notes about this speaking assessment"
-            onChange={(next) =>
-              onChange(
-                'generalEnglishSpeaking',
-                next as PredictionTestFormValues['generalEnglishSpeaking'],
-              )
-            }
-          />
-        ) : isNoneCourse(selectedStudentCourse) ||
-          isComputerScienceCourse(selectedStudentCourse) ? (
-          <p className="text-sm text-slate-600">
-            {isNoneCourse(selectedStudentCourse)
-              ? 'This student has no prediction test, so there are no scores to record.'
-              : 'Computer Science / IT Placement Test does not use language skill scores.'}
-          </p>
-        ) : (
-          <>
-        {!selectedStudentCourse ? (
-          <p className="text-xs text-slate-500">
-            This student has no prediction test type yet, so the IELTS score
-            set is shown.
-          </p>
-        ) : null}
-        <div className={cn('grid gap-3', scoreGridClass)}>
-          {skillFields.map((skill) => (
-            <ScoreTile
-              key={skill.key}
-              label={skill.label}
-              htmlFor={skill.key}
-              error={errors[skill.key]}
-              accent={skill.accent}
-            >
-              {skill.hint ? (
-                <p className="-mt-1 mb-1 text-[11px] leading-snug text-slate-400">
-                  {skill.hint}
-                </p>
-              ) : null}
-              {scoresReadOnly ? (
-                <p className="pl-2.5 text-lg font-semibold text-slate-900 tabular-nums">
-                  {values[skill.key].trim() || '—'}
-                </p>
-              ) : (
-                <Input
-                  id={skill.key}
-                  inputMode="decimal"
-                  value={values[skill.key]}
-                  onChange={(event) => onChange(skill.key, event.target.value)}
-                  placeholder={
-                    isSatCourse(selectedStudentCourse) ? '600' : '6.5'
-                  }
-                  className="border-transparent bg-transparent pl-2.5 pr-1 text-lg font-semibold tabular-nums shadow-none focus-visible:ring-0"
-                />
-              )}
-            </ScoreTile>
-          ))}
-        </div>
-          </>
-        )}
-        {!isProgramReviewer && !isCroOnly ? (
-          <div className="border-t border-slate-100 pt-4">
-            <Field
-              label="Notes"
-              htmlFor="description"
-              error={errors.description}
-              hint="Optional. Anything the reviewer should know about these scores."
-            >
-              <Textarea
-                id="description"
-                value={values.description}
-                onChange={(event) => onChange('description', event.target.value)}
-                placeholder="Optional notes about this prediction test"
-              />
-            </Field>
-          </div>
-        ) : showReadOnlyNotes ? (
-          <div className="border-t border-slate-100 pt-4">
-            <p className="text-xs font-semibold text-slate-500">
-              Counsellor notes
-            </p>
-            <p className="mt-1.5 whitespace-pre-wrap text-sm leading-relaxed text-slate-700">
-              {values.description}
-            </p>
-          </div>
-        ) : null}
-      </FormSectionCard>
-
-      {isGeneralEnglishCourse(selectedStudentCourse) ? (
-        <>
-          <FormSectionCard
-            icon={PenLine}
-            title="Writing"
-            description={
-              scoresReadOnly
-                ? 'Recorded after the student finishes the test.'
-                : 'Tick each descriptor that matches this student\'s writing. Comments and notes are optional.'
-            }
-          >
-            <GeneralEnglishChecklist
-              idPrefix="writing"
-              levels={GENERAL_ENGLISH_WRITING_LEVELS}
-              value={values.generalEnglishWriting}
-              readOnly={scoresReadOnly}
-              commentMaxLength={GENERAL_ENGLISH_WRITING_COMMENT_MAX_LENGTH}
-              notesHint="Optional. Anything else about this writing assessment."
-              notesPlaceholder="Optional notes about this writing assessment"
-              onChange={(next) =>
-                onChange(
-                  'generalEnglishWriting',
-                  next as PredictionTestFormValues['generalEnglishWriting'],
-                )
-              }
-            />
-          </FormSectionCard>
-          {isTutorReviewer ? null : (
-          <FormSectionCard
-            icon={ClipboardCheck}
-            title="Written Test"
-            description={
-              scoresReadOnly
-                ? 'Recorded after the student finishes the test.'
-                : 'Enter the written test score.'
-            }
-          >
-            <Field
-              label="Score"
-              htmlFor="writtenTestScore"
-              error={errors.writtenTestScore}
-            >
-              {scoresReadOnly ? (
-                <p className="text-lg font-semibold text-slate-900 tabular-nums">
-                  {values.writtenTestScore.trim() || '—'}
-                </p>
-              ) : (
-                <Input
-                  id="writtenTestScore"
-                  inputMode="decimal"
-                  value={values.writtenTestScore}
-                  onChange={(event) =>
-                    onChange('writtenTestScore', event.target.value)
-                  }
-                  placeholder="6.5"
-                />
-              )}
-            </Field>
-          </FormSectionCard>
-          )}
-        </>
-      ) : null}
+          {feeFirst ? feePart : scoresPart}
+          {feeFirst ? scoresPart : feePart}
         </>
       ) : (
         <EmptyState
           icon={UserRoundSearch}
-          title="Payment comes next"
-          description="Choose a student first. Score fields match their prediction test and can be filled in after they finish."
+          title="Choose a student first"
+          description="Then record the test fee. Score fields match their prediction test and can be filled in after they finish."
           className="py-10"
         />
       )}

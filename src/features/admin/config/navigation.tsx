@@ -1,24 +1,40 @@
 import type { LucideIcon } from 'lucide-react'
 import {
+  BadgeDollarSign,
+  BarChart3,
   BookOpen,
+  BookUser,
+  Briefcase,
+  Building2,
+  Calculator,
   CalendarClock,
   CalendarDays,
-  ClipboardList,
+  ClipboardCheck,
+  Contact,
   CreditCard,
-  FolderKanban,
+  DoorOpen,
   GraduationCap,
   HandCoins,
-  UserRound,
+  Headset,
   KeyRound,
+  Landmark,
   LayoutDashboard,
+  LineChart,
   Megaphone,
   PieChart,
-  Receipt,
+  Plane,
+  Presentation,
   School,
   Settings2,
   ShieldCheck,
+  Signpost,
+  TrendingUp,
+  UserCheck,
+  UserCog,
+  UserPlus,
   Users,
-  UserSquare2,
+  UsersRound,
+  Wallet,
 } from 'lucide-react'
 
 export type AppPath =
@@ -93,25 +109,25 @@ export const adminNavigation: NavigationItem[] = [
   {
     id: 'tutor-dashboard',
     label: 'My Performance',
-    icon: PieChart,
+    icon: TrendingUp,
     to: '/tutor-dashboard',
   },
   {
     id: 'marketing-dashboard',
     label: 'My Performance',
-    icon: PieChart,
+    icon: TrendingUp,
     to: '/marketing-dashboard',
   },
   {
     id: 'finance-dashboard',
     label: 'My Performance',
-    icon: PieChart,
+    icon: TrendingUp,
     to: '/finance-dashboard',
   },
   {
     id: 'digital-marketing-dashboard',
     label: 'My Performance',
-    icon: PieChart,
+    icon: TrendingUp,
     to: '/digital-marketing-dashboard',
   },
   {
@@ -134,13 +150,13 @@ export const adminNavigation: NavigationItem[] = [
       {
         id: 'prospective-student',
         label: 'Student Responses',
-        icon: Users,
+        icon: UserPlus,
         to: '/prospective-students',
       },
       {
         id: 'prediction-test',
         label: 'Prediction Test',
-        icon: ShieldCheck,
+        icon: ClipboardCheck,
         to: '/prediction-tests',
       },
     ],
@@ -148,18 +164,18 @@ export const adminNavigation: NavigationItem[] = [
   {
     id: 'students',
     label: 'Students',
-    icon: Users,
+    icon: GraduationCap,
     children: [
       {
         id: 'student-list',
         label: 'Student List',
-        icon: ClipboardList,
+        icon: Contact,
         to: '/students',
       },
       {
         id: 'student-group',
         label: 'Student Group',
-        icon: UserSquare2,
+        icon: UsersRound,
         to: '/student-groups',
       },
       {
@@ -184,13 +200,13 @@ export const adminNavigation: NavigationItem[] = [
       {
         id: 'classroom',
         label: 'Classroom',
-        icon: School,
+        icon: DoorOpen,
         to: '/classrooms',
       },
       {
         id: 'tutor-allocation',
         label: 'Tutor Allocation',
-        icon: UserRound,
+        icon: UserCheck,
         to: '/tutor-allocations',
       },
       {
@@ -202,7 +218,7 @@ export const adminNavigation: NavigationItem[] = [
       {
         id: 'appointment-by-tutor',
         label: 'Tutor Sessions',
-        icon: CalendarDays,
+        icon: Presentation,
         to: '/appointment-by-tutor',
       },
     ],
@@ -210,24 +226,24 @@ export const adminNavigation: NavigationItem[] = [
   {
     id: 'people',
     label: 'People',
-    icon: FolderKanban,
+    icon: Users,
     children: [
       {
         id: 'tutor-list',
         label: 'Tutor List',
-        icon: GraduationCap,
+        icon: BookUser,
         to: '/tutors',
       },
       {
         id: 'marketing-list',
         label: 'Education Counsellors',
-        icon: Megaphone,
+        icon: Headset,
         to: '/marketings',
       },
       {
         id: 'paid-leave',
         label: 'Paid Leave',
-        icon: ClipboardList,
+        icon: Plane,
         to: '/paid-leaves',
       },
     ],
@@ -240,7 +256,7 @@ export const adminNavigation: NavigationItem[] = [
       {
         id: 'staff-list',
         label: 'Users',
-        icon: Users,
+        icon: UserCog,
         to: '/users',
       },
       {
@@ -254,7 +270,7 @@ export const adminNavigation: NavigationItem[] = [
   {
     id: 'finance',
     label: 'Finance',
-    icon: Receipt,
+    icon: Wallet,
     children: [
       {
         id: 'student-payment',
@@ -265,19 +281,19 @@ export const adminNavigation: NavigationItem[] = [
       {
         id: 'bookkeeping',
         label: 'Bookkeeping',
-        icon: Receipt,
+        icon: Calculator,
         to: '/bookkeeping',
       },
       {
         id: 'tutor-report',
         label: 'Tutor Report',
-        icon: PieChart,
+        icon: BarChart3,
         to: '/tutor-report',
       },
       {
         id: 'tutor-salary-bonus',
         label: 'Tutor Salary Bonus',
-        icon: ClipboardList,
+        icon: BadgeDollarSign,
         to: '/tutor-salary-bonus',
       },
       {
@@ -289,7 +305,7 @@ export const adminNavigation: NavigationItem[] = [
       {
         id: 'marketing-report',
         label: 'Marketing Report',
-        icon: PieChart,
+        icon: LineChart,
         to: '/marketing-report',
       },
     ],
@@ -302,25 +318,25 @@ export const adminNavigation: NavigationItem[] = [
       {
         id: 'branch',
         label: 'Branch',
-        icon: School,
+        icon: Building2,
         to: '/branches',
       },
       {
         id: 'institution',
         label: 'Institutions',
-        icon: School,
+        icon: Landmark,
         to: '/institutions',
       },
       {
         id: 'occupation',
         label: 'Occupations',
-        icon: ClipboardList,
+        icon: Briefcase,
         to: '/occupations',
       },
       {
         id: 'resource',
         label: 'Resources',
-        icon: Megaphone,
+        icon: Signpost,
         to: '/resources',
       },
     ],
