@@ -3,7 +3,7 @@ export type PredictionTestListFilters = {
   status?: 'pending' | 'approved' | 'void' | 'all'
   branchId?: string
   counsellorId?: string
-  /** An enrolled student's Mid and Final tests. */
+  /** An enrolled student's Pre, Mid and Final tests. */
   retestForId?: string
 }
 

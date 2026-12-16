@@ -81,11 +81,13 @@ export function AssignTrainingDialog({
   const [saving, setSaving] = useState(false)
   useOnOpen(open, () => {
     setProgramId('')
-    setLeaderId(options?.leaders.length === 1 ? options.leaders[0].id : '')
+    setLeaderId(options?.canManageAll && options.leaders.length === 1 ? options.leaders[0].id : '')
     setPlanned('4')
     setNote('')
   })
   const programs = options?.programs ?? []
+  const trainers = options?.leaders ?? []
+  // Managers must pick the trainer; an academic leader teaches it themselves unless they pick one.
   const needsLeader = Boolean(options?.canManageAll)
   const plannedCount = Number(planned)
   const valid =
@@ -99,7 +101,7 @@ export function AssignTrainingDialog({
       const training = await assignTraining({
         tutorId,
         programId,
-        leaderId: needsLeader ? leaderId : null,
+        leaderId: leaderId || null,
         plannedSessions: plannedCount,
         note,
       })
@@ -123,7 +125,7 @@ export function AssignTrainingDialog({
           <DialogHeader>
             <DialogTitle>Assign training</DialogTitle>
             <DialogDescription>
-              Pick a program intended for tutors. {tutorName}&apos;s academic leader teaches it.
+              Pick a program intended for tutors and the trainer who will teach {tutorName}.
             </DialogDescription>
           </DialogHeader>
           <div className="mt-5 space-y-4">
@@ -146,31 +148,29 @@ export function AssignTrainingDialog({
                 ))}
               </Select>
             </FormRow>
-            {needsLeader ? (
-              <FormRow
-                label="Academic leader (teaches it)"
-                htmlFor="training-leader"
-                hint={
-                  options?.leaders.length
-                    ? 'Only leaders in this tutor’s branch who share a subject.'
-                    : 'No academic leader covers this tutor’s branch and subject.'
-                }
+            <FormRow
+              label="Trainer (teaches it)"
+              htmlFor="training-leader"
+              hint={
+                trainers.length
+                  ? 'Academic leaders and tutors marked as trainers, from any branch, who share a subject with this tutor.'
+                  : 'No trainer shares a subject with this tutor. Mark a tutor as a trainer on their profile.'
+              }
+            >
+              <Select
+                id="training-leader"
+                containerClassName="w-full sm:w-full"
+                value={leaderId}
+                onChange={(event) => setLeaderId(event.target.value)}
               >
-                <Select
-                  id="training-leader"
-                  containerClassName="w-full sm:w-full"
-                  value={leaderId}
-                  onChange={(event) => setLeaderId(event.target.value)}
-                >
-                  <option value="">Select an academic leader...</option>
-                  {(options?.leaders ?? []).map((leader) => (
-                    <option key={leader.id} value={leader.id}>
-                      {leader.fullName}
-                    </option>
-                  ))}
-                </Select>
-              </FormRow>
-            ) : null}
+                <option value="">{needsLeader ? 'Select a trainer...' : 'Me (I teach it)'}</option>
+                {trainers.map((trainer) => (
+                  <option key={trainer.id} value={trainer.id}>
+                    {trainer.fullName} · {trainer.isAcademicLeader ? 'Academic leader' : 'Trainer'}
+                  </option>
+                ))}
+              </Select>
+            </FormRow>
             <FormRow label="Planned sessions" htmlFor="training-planned">
               <Input
                 id="training-planned"

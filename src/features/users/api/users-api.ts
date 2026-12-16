@@ -41,6 +41,8 @@ export type UserListItem = {
   isSuperuser: boolean
   staffTypes: StaffTypeCode[]
   staffType: string | null
+  /** Can teach tutor training. */
+  isTrainer: boolean
   employmentType: EmploymentTypeCode | null
   workingDaysPerWeek: 5 | 6 | null
   paidLeaveTotal: number
@@ -82,6 +84,7 @@ export type UserFormValues = {
   otherPhone: string
   isActive: boolean
   staffTypes: StaffTypeCode[]
+  isTrainer: boolean
   employmentType: '' | EmploymentTypeCode
   workingDaysPerWeek: '' | '5' | '6'
   branchId: string
@@ -157,6 +160,7 @@ type UserListDto = {
   is_student?: boolean
   is_superuser?: boolean
   staff_type: string[] | string | null
+  is_trainer?: boolean
   employment_type?: EmploymentTypeCode | null
   working_days_per_week?: number | null
   branch: number | null
@@ -248,6 +252,7 @@ function mapUser(dto: UserListDto | UserDetailDto): UserListItem {
     isSuperuser: Boolean(dto.is_superuser),
     staffTypes: parseStaffTypes(dto.staff_type),
     staffType: parseStaffTypes(dto.staff_type).join(', ') || null,
+    isTrainer: Boolean(dto.is_trainer),
     employmentType:
       dto.employment_type === 'FT' ||
       dto.employment_type === 'PT' ||
@@ -311,6 +316,7 @@ function toWritePayload(values: UserFormValues) {
     other_phone: emptyToNull(values.otherPhone),
     is_active: values.isActive,
     staff_type: values.staffTypes.length > 0 ? values.staffTypes : null,
+    is_trainer: values.isTrainer,
     employment_type: values.employmentType || null,
     working_days_per_week:
       (values.employmentType === 'FT' || values.employmentType === 'PT') &&
@@ -504,6 +510,7 @@ export function userToFormValues(user: UserDetail | UserListItem): UserFormValue
     otherPhone: detail.otherPhone ?? '',
     isActive: user.isActive,
     staffTypes: user.staffTypes,
+    isTrainer: user.isTrainer,
     employmentType: user.employmentType ?? '',
     workingDaysPerWeek:
       user.workingDaysPerWeek == null
@@ -533,6 +540,7 @@ export const emptyUserFormValues: UserFormValues = {
   otherPhone: '',
   isActive: true,
   staffTypes: [],
+  isTrainer: false,
   employmentType: '',
   workingDaysPerWeek: '',
   branchId: '',

@@ -22,6 +22,7 @@ export const userFormSchema = z.object({
   otherPhone: z.string().trim(),
   isActive: z.boolean(),
   staffTypes: z.array(z.enum(['English', 'Mandarin', 'IT', 'Accounting'])),
+  isTrainer: z.boolean(),
   employmentType: z.enum(['', 'FT', 'PT', 'FL']),
   workingDaysPerWeek: z.enum(['', '5', '6']),
   branchId: z.string().trim().min(1, 'Branch is required.'),

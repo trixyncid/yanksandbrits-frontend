@@ -36,7 +36,8 @@ export type TutorTraining = {
 
 export type TrainingOptions = {
   programs: { id: string; title: string; code: string }[]
-  leaders: { id: string; fullName: string }[]
+  /** Who can teach it: academic leaders and tutors marked as trainers. */
+  leaders: { id: string; fullName: string; isAcademicLeader: boolean }[]
   canManageAll: boolean
 }
 
@@ -143,13 +144,17 @@ export async function fetchTrainingOptions(tutorId: string): Promise<TrainingOpt
   const { data } = await httpClient.get<
     ApiSuccessEnvelope<{
       programs: Array<{ id: number; title: string; code: string }>
-      leaders: Array<{ id: number; full_name: string }>
+      leaders: Array<{ id: number; full_name: string; is_academic_leader: boolean }>
       can_manage_all: boolean
     }>
   >(adminPath(`${BASE}/options`), { params: { tutor: tutorId } })
   return {
     programs: data.data.programs.map((p) => ({ id: String(p.id), title: p.title, code: p.code })),
-    leaders: data.data.leaders.map((l) => ({ id: String(l.id), fullName: l.full_name })),
+    leaders: data.data.leaders.map((l) => ({
+      id: String(l.id),
+      fullName: l.full_name,
+      isAcademicLeader: l.is_academic_leader,
+    })),
     canManageAll: data.data.can_manage_all,
   }
 }
