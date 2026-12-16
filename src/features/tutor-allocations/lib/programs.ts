@@ -4,6 +4,7 @@ export const TUTOR_ALLOCATION_PROGRAM_CODES = [
   'IEL_B',
   'TOE_G',
   'TOE_R',
+  'SAT',
   'HSK_1',
   'HSK_2',
   'HSK_3',
@@ -24,6 +25,7 @@ export const TUTOR_ALLOCATION_PROGRAM_OPTIONS: {
   { value: 'IEL_B', label: 'IELTS B' },
   { value: 'TOE_G', label: 'TOEFL ITP - Green' },
   { value: 'TOE_R', label: 'TOEFL ITP - RED' },
+  { value: 'SAT', label: 'SAT' },
   { value: 'HSK_1', label: 'HSK 1' },
   { value: 'HSK_2', label: 'HSK 2' },
   { value: 'HSK_3', label: 'HSK 3' },
@@ -52,6 +54,9 @@ export function courseForProgram(program: string | null | undefined) {
   }
   if (program === 'TOE_G' || program === 'TOE_R') {
     return 'TOE'
+  }
+  if (program === 'SAT') {
+    return 'SAT'
   }
   if (
     program === 'HSK_1' ||
@@ -85,7 +90,7 @@ export function isAdditionalProgram(program: string | null | undefined) {
 
 /**
  * Computer Science / IT and Additional Program are built from catalog-program
- * lines (program, sessions, tutor) and need no prediction test.
+ * lines (program, sessions, tutor).
  */
 export function usesProgramLines(program: string | null | undefined) {
   return isComputerScienceProgram(program) || isAdditionalProgram(program)

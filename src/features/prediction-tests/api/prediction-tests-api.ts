@@ -51,6 +51,9 @@ type PredictionTestDto = {
   student_phone?: string | null
   student_sr_number?: string | null
   student_course?: string | null
+  retest_for?: number | null
+  retest_kind?: string
+  retest_program?: string
   marketing?: number | null
   marketing_name?: string | null
   branch?: number | null
@@ -126,6 +129,9 @@ function mapItem(dto: PredictionTestDto): PredictionTestListItem {
     studentPhone: dto.student_phone ?? '',
     studentSrNumber: dto.student_sr_number ?? '',
     studentCourse: dto.student_course ?? null,
+    retestForId: dto.retest_for == null ? null : String(dto.retest_for),
+    retestKind: dto.retest_kind ?? '',
+    retestProgram: dto.retest_program ?? '',
     listening: scoreFromApi(dto.listening),
     reading: scoreFromApi(dto.reading),
     writing: scoreFromApi(dto.writing),
@@ -172,7 +178,13 @@ function toJsonPayload(
 ) {
   const generalEnglish = isGeneralEnglishCourse(options.course)
   const payload: Record<string, unknown> = {
-    student: Number(values.studentId),
+    ...(values.studentSource === 'enrolled'
+      ? {
+          enrolled_student: Number(values.studentId),
+          retest_kind: values.retestKind,
+          retest_program: values.retestProgram,
+        }
+      : { student: Number(values.studentId) }),
     listening: generalEnglish ? null : scoreToApiValue(values.listening),
     reading: generalEnglish ? null : scoreToApiValue(values.reading),
     writing: generalEnglish ? null : scoreToApiValue(values.writing),
@@ -214,6 +226,7 @@ export async function fetchPredictionTests(
 ): Promise<PredictionTestListResponse> {
   const params: Record<string, unknown> = {
     search: filters.search?.trim() || undefined,
+    retest_for: filters.retestForId ? Number(filters.retestForId) : undefined,
     marketing: filters.counsellorId ? Number(filters.counsellorId) : undefined,
   }
 
@@ -331,7 +344,10 @@ export function predictionTestToFormValues(
   const toefl = isToeflCourse(test.studentCourse)
   const sat = isSatCourse(test.studentCourse)
   return {
+    studentSource: 'prospect',
     studentId: test.studentId,
+    retestKind: '',
+    retestProgram: '',
     branchId: test.branchId ?? '',
     listening: sat ? '' : scoreToFormValue(test.listening),
     reading: scoreToFormValue(test.reading),
@@ -353,7 +369,10 @@ export function predictionTestToFormValues(
 }
 
 export const emptyPredictionTestFormValues: PredictionTestFormValues = {
+  studentSource: 'prospect',
   studentId: '',
+  retestKind: '',
+  retestProgram: '',
   branchId: '',
   listening: '',
   reading: '',

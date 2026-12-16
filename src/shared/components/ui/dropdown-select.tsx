@@ -168,9 +168,12 @@ export function DropdownSelect({
     : selected.label
 
   return (
+    // Modal: inside a dialog, the dialog's scroll lock would otherwise swallow
+    // wheel and touch scrolling on this list (it is portaled outside the dialog).
     <PopoverPrimitive.Root
       open={open}
       onOpenChange={(next) => (next ? openList() : setOpen(false))}
+      modal
     >
       <PopoverPrimitive.Trigger asChild disabled={disabled}>
         <button

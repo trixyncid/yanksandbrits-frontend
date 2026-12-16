@@ -85,7 +85,9 @@ export function SearchableSelect({
   }
 
   return (
-    <Popover open={open} onOpenChange={changeOpen}>
+    // Modal: inside a dialog, the dialog's scroll lock would otherwise swallow
+    // wheel and touch scrolling on this list (it is portaled outside the dialog).
+    <Popover open={open} onOpenChange={changeOpen} modal>
       <PopoverTrigger asChild>
         <button
           id={id}

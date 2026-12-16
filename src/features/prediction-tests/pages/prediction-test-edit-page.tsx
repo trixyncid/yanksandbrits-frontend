@@ -93,6 +93,7 @@ export default function PredictionTestEditPage() {
         studentName: test.studentName,
         studentSrNumber: test.studentSrNumber,
         studentCourse: test.studentCourse,
+        retestForId: test.retestForId,
         educationCounsellor: test.educationCounsellor,
         branch: test.branch,
         status: test.status,
@@ -123,6 +124,7 @@ function PredictionTestEditForm({
     studentName: string
     studentSrNumber: string
     studentCourse: string | null
+    retestForId: string | null
     educationCounsellor: string
     branch: string
     status: PredictionTestStatus
@@ -214,7 +216,16 @@ function PredictionTestEditForm({
             </>
           }
           actions={
-            isAcademicLeader ? null : (
+            isAcademicLeader ? null : detail.retestForId ? (
+              <Link
+                to="/students/$studentId"
+                params={{ studentId: detail.retestForId }}
+                className="inline-flex h-10 items-center gap-1.5 rounded-full bg-white px-4 text-sm font-semibold text-ink shadow-sm transition hover:bg-ink hover:text-white"
+              >
+                View student
+                <ArrowUpRight className="size-4" />
+              </Link>
+            ) : (
               <Link
                 to="/prospective-students/$prospectiveStudentId/edit"
                 params={{ prospectiveStudentId: detail.studentId }}

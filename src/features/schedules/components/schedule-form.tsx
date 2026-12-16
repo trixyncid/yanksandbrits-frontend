@@ -120,6 +120,9 @@ function FormGroup({
   )
 }
 
+// Form sections are tinted (bg-canvas/70), the fields' own default: keep fields white.
+const FIELD_ON_TINT = 'bg-white shadow-sm hover:bg-slate-50'
+
 const TIME_OPTIONS = Array.from({ length: 14 * 2 }, (_, index) => {
   const hour = 8 + Math.floor(index / 2)
   const minute = index % 2 === 0 ? '00' : '30'
@@ -298,7 +301,7 @@ export function ScheduleForm({
               <Select
                 id="startTime"
                 containerClassName="w-full sm:w-full"
-                className="h-11"
+                className={cn('h-11', FIELD_ON_TINT)}
                 value={values.startTime}
                 onChange={(event) => onChange('startTime', event.target.value)}
               >
@@ -322,7 +325,7 @@ export function ScheduleForm({
               <Select
                 id="endTime"
                 containerClassName="w-full sm:w-full"
-                className="h-11"
+                className={cn('h-11', FIELD_ON_TINT)}
                 value={values.endTime}
                 onChange={(event) => onChange('endTime', event.target.value)}
               >
@@ -347,6 +350,7 @@ export function ScheduleForm({
             <Select
               id="classroomId"
               containerClassName="w-full sm:w-full"
+              className={FIELD_ON_TINT}
               value={values.classroomId}
               onChange={(event) => onChange('classroomId', event.target.value)}
             >
@@ -412,6 +416,7 @@ export function ScheduleForm({
               >
                 <SearchableSelect
                   id="studentId"
+                className={FIELD_ON_TINT}
                   value={values.studentId}
                   options={studentOptions}
                   onChange={(next) => onChange('studentId', next)}
@@ -429,6 +434,7 @@ export function ScheduleForm({
               >
                 <SearchableSelect
                   id="studentGroupId"
+                className={FIELD_ON_TINT}
                   value={values.studentGroupId}
                   options={groupOptions}
                   onChange={(next) => onChange('studentGroupId', next)}
@@ -448,6 +454,7 @@ export function ScheduleForm({
             >
               <SearchableSelect
                 id="programId"
+                className={FIELD_ON_TINT}
                 value={values.programId}
                 options={programOptions}
                 onChange={(next) => onChange('programId', next)}
@@ -535,6 +542,7 @@ export function ScheduleForm({
           >
             <Textarea
               id="description"
+              className={FIELD_ON_TINT}
               value={values.description}
               onChange={(event) => onChange('description', event.target.value)}
               placeholder="Anything the tutor or front desk should know (optional)"

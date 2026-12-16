@@ -8,15 +8,17 @@ import { emptyPredictionTestFormValues } from '../api/prediction-tests-api'
 import { usePredictionTestForm } from '../hooks/use-prediction-test-form'
 
 export default function PredictionTestCreatePage() {
-  const { studentId, branchId } = useSearch({ strict: false }) as {
+  const { studentId, enrolledStudentId, branchId } = useSearch({ strict: false }) as {
     studentId?: string
+    enrolledStudentId?: string
     branchId?: string
   }
   const form = usePredictionTestForm({
     mode: 'create',
     initialValues: {
       ...emptyPredictionTestFormValues,
-      studentId: studentId ?? '',
+      studentSource: enrolledStudentId ? 'enrolled' : 'prospect',
+      studentId: enrolledStudentId ?? studentId ?? '',
       branchId: branchId ?? '',
     },
   })

@@ -90,7 +90,10 @@ const generalEnglishWritingSchema = z.object({
 })
 
 const baseFields = {
+  studentSource: z.enum(['prospect', 'enrolled']),
   studentId: z.string().min(1, 'Select a student.'),
+  retestKind: z.enum(['', 'MID', 'FIN']),
+  retestProgram: z.enum(['', 'IEL_A', 'IEL_B', 'SAT', 'GEN']),
   listening: optionalScore,
   reading: optionalScore,
   writing: optionalScore,
@@ -122,10 +125,19 @@ const paymentFields = {
 }
 
 /** Full schema for roles that manage payment. */
-export const predictionTestFormSchema = z.object({
-  ...baseFields,
-  ...paymentFields,
-})
+export const predictionTestFormSchema = z
+  .object({
+    ...baseFields,
+    ...paymentFields,
+  })
+  .refine(
+    (values) => values.studentSource !== 'enrolled' || values.retestKind !== '',
+    { message: 'Choose Mid Test or Final Test.', path: ['retestKind'] },
+  )
+  .refine(
+    (values) => values.studentSource !== 'enrolled' || values.retestProgram !== '',
+    { message: 'Select a program.', path: ['retestProgram'] },
+  )
 
 /** Academic leaders edit a General English assessment — payment omitted. */
 export const academicLeaderPredictionTestFormSchema = z.object({

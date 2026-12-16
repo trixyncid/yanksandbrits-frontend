@@ -122,15 +122,6 @@ function scoreFromMember(member: TutorAllocationScore): SeatScore {
   }
 }
 
-function predictionTestFamilyLabel(programCourse: string | null) {
-  if (programCourse === 'IEL') return 'IELTS'
-  if (programCourse === 'TOE') return 'TOEFL'
-  if (programCourse === 'HSK') return 'HSK'
-  if (programCourse === 'GEN') return 'General English'
-  if (programCourse === 'SAT') return 'SAT'
-  return 'matching'
-}
-
 function scoreLabels(course: string | null, score: SeatScore) {
   const show = (value: string | null) => (value == null || value === '' ? '—' : value)
   if (isGeneralEnglishCourse(course)) {
@@ -296,14 +287,6 @@ export function TutorAllocationForm({
     values.studentIds,
   ])
 
-  const selectedSeats = seatViews.filter((seat) => seat.studentId)
-  const scoresPending = selectedSeats.some(
-    (seat) =>
-      seat.studentId &&
-      !seat.found &&
-      !eligibleQuery.isSuccess &&
-      !seat.saved?.predictionTestId,
-  )
   const showAdditional = isAdditionalProgram(values.program)
   // Additional Program picks tutors per line, by that line's subject.
   const tutorStaffType = showAdditional
@@ -586,18 +569,6 @@ export function TutorAllocationForm({
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (
-      selectedSeats.length === seats &&
-      !scoresPending &&
-      !usesProgramLines(values.program)
-    ) {
-      if (selectedSeats.some((seat) => !seat.found)) {
-        setLayoutError(
-          'Every student needs a prediction test for this program, matched by guest number.',
-        )
-        return
-      }
-    }
     setLayoutError('')
     await onSubmit()
   }
@@ -613,9 +584,7 @@ export function TutorAllocationForm({
         description={
           !canEditMembers
             ? "The student's counsellor manages who is in this class. You can see the students here, but not change them."
-            : showComputerScience
-            ? 'Pick the program first, then one student for a private class, or two to four students who share the same tutors and schedule.'
-            : 'Pick the program first, then one student for a private class, or two to four students who share the same tutors and schedule. Only enrolled students with a prediction test for this program are listed.'
+            : 'Pick the program first, then one student for a private class, or two to four students who share the same tutors and schedule.'
         }
       >
         <div className="space-y-1.5">
@@ -723,11 +692,7 @@ export function TutorAllocationForm({
                 }
                 clearable
                 emptyMessage={
-                  values.program
-                    ? showComputerScience
-                      ? 'No enrolled students'
-                      : `No enrolled students with a ${predictionTestFamilyLabel(selectedProgramCourse)} prediction test`
-                    : 'Select a program first'
+                  values.program ? 'No enrolled students' : 'Select a program first'
                 }
               />
               {seat.studentId && !showComputerScience ? (
@@ -1456,9 +1421,9 @@ function StudentScorePanel({
           ))}
         </dl>
       ) : (
-        <p className="mt-2 text-sm text-amber-700">
-          No prediction test for this program is linked to this student's guest
-          number yet.
+        <p className="mt-2 text-sm text-slate-500">
+          No prediction test for this program on record. That's fine: it isn't
+          needed to join a class.
         </p>
       )}
     </div>

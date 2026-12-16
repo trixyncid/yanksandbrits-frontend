@@ -1,3 +1,4 @@
+import type { RetestKind, RetestProgram } from '../lib/retest'
 import type { GeneralEnglishSpeakingChecks } from '../lib/general-english-speaking'
 import type { GeneralEnglishWritingChecks } from '../lib/general-english-writing'
 
@@ -19,6 +20,10 @@ export type PredictionTestListItem = {
   studentPhone: string
   studentSrNumber: string
   studentCourse: string | null
+  /** Set when an existing student took this test (no lead behind it). */
+  retestForId: string | null
+  retestKind: string
+  retestProgram: string
   listening: number | null
   reading: number | null
   writing: number | null
@@ -45,7 +50,11 @@ export type PredictionTestListItem = {
 }
 
 export type PredictionTestFormValues = {
+  /** Create only: a prospect, or an enrolled student (who then needs a course). */
+  studentSource: 'prospect' | 'enrolled'
   studentId: string
+  retestKind: '' | RetestKind
+  retestProgram: '' | RetestProgram
   branchId: string
   listening: string
   reading: string
