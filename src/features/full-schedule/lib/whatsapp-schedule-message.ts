@@ -65,8 +65,6 @@ export function buildTutorScheduleMessages(
         '',
         lines.join('\n\n'),
         '',
-        'Kindly confirm your attendance by replying to this message. Should you have any questions, please do not hesitate to contact us.',
-        '',
         'Thank you for your cooperation.',
         '',
         'Best regards,',

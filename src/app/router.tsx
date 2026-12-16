@@ -310,7 +310,7 @@ const predictionTestCreateRoute = createRoute({
   getParentRoute: () => authenticatedRoute,
   path: '/prediction-tests/new',
   // Optional: opened from a lead (studentId) or from an enrolled student's
-  // Mid & Final tests (enrolledStudentId), the student and branch are picked already.
+  // Pre, Mid & Final tests (enrolledStudentId), the student and branch are picked already.
   validateSearch: (
     search: Record<string, unknown>,
   ): { studentId?: string; enrolledStudentId?: string; branchId?: string } => ({

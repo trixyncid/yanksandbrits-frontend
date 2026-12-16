@@ -529,6 +529,40 @@ export function RoleAccountForm({
             ) : null}
 
             {isTutor ? (
+              <Field
+                label="Tutor training"
+                htmlFor="isTrainer"
+                hint="Trainers can be picked to teach tutor training in a subject they share with the trainee."
+              >
+                <label
+                  htmlFor="isTrainer"
+                  className={cn(
+                    'flex cursor-pointer items-start gap-2.5 rounded-2xl border px-3.5 py-3 transition duration-200',
+                    values.isTrainer
+                      ? 'border-transparent bg-ink text-white'
+                      : 'border-transparent bg-canvas hover:bg-canvas-deep',
+                  )}
+                >
+                  <input
+                    id="isTrainer"
+                    type="checkbox"
+                    className="mt-0.5 size-4 rounded border-slate-300 text-brand-500 focus:ring-brand-500/40"
+                    checked={values.isTrainer}
+                    onChange={(event) => onChange('isTrainer', event.target.checked)}
+                  />
+                  <span className="min-w-0">
+                    <span className={cn('block text-sm font-semibold', values.isTrainer ? 'text-white' : 'text-ink')}>
+                      Trainer
+                    </span>
+                    <span className={cn('mt-0.5 block text-xs', values.isTrainer ? 'text-white/70' : 'text-slate-500')}>
+                      Can teach other tutors. Listed as a trainer when assigning training.
+                    </span>
+                  </span>
+                </label>
+              </Field>
+            ) : null}
+
+            {isTutor ? (
               <>
                 <Field
                   label="Employment"

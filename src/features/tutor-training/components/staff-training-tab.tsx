@@ -63,7 +63,7 @@ function StatusChip({ status }: { status: TrainingSessionStatus }) {
   )
 }
 
-/** A tutor's training programs (run by their academic leader) and their full schedule. */
+/** A tutor's training programs (run by a trainer) and their full schedule. */
 export function StaffTrainingTab({ user }: { user: UserDetail }) {
   const queryClient = useQueryClient()
   const me = useAuthUser()
@@ -90,7 +90,7 @@ export function StaffTrainingTab({ user }: { user: UserDetail }) {
   const isLeader = hasAuthRole(me, 'academic-leader')
   const canAssign = canManageAll || isLeader
   const canManage = (training: TutorTraining) =>
-    canManageAll || (isLeader && String(me?.id) === training.leaderId)
+    canManageAll || String(me?.id) === training.leaderId
 
   const trainings = trainingsQuery.data ?? []
   const days = useMemo(() => {
@@ -137,7 +137,10 @@ export function StaffTrainingTab({ user }: { user: UserDetail }) {
   function confirmRemoveTraining(training: TutorTraining) {
     requestDeleteConfirm({
       title: `Remove ${training.programTitle}?`,
-      description: 'The training and its booked sessions are removed. Trainings with finished sessions can’t be removed.',
+      description:
+        training.doneSessions > 0
+          ? `The training and all its sessions are removed. Its ${training.doneSessions} finished session${training.doneSessions === 1 ? ' is' : 's are'} taken out of ${training.leaderName}’s training pay, including periods already in bookkeeping.`
+          : 'The training and its booked sessions are removed.',
       onConfirm: () => {
         void removeTraining(training.id)
           .then(refresh)
@@ -156,7 +159,7 @@ export function StaffTrainingTab({ user }: { user: UserDetail }) {
           <div>
             <h4 className="text-base font-bold tracking-tight text-ink">Training programs</h4>
             <p className="mt-0.5 text-sm text-slate-500">
-              Run by {user.fullName}&apos;s academic leader, who teaches each session.
+              Each program is run by a trainer, who teaches every session.
             </p>
           </div>
           {canAssign ? (
@@ -176,7 +179,7 @@ export function StaffTrainingTab({ user }: { user: UserDetail }) {
             <p className="mt-1 text-xs text-slate-500">
               {canAssign
                 ? 'Assign a training program, then book its sessions.'
-                : 'Training programs assigned by the academic leader appear here.'}
+                : 'Training programs assigned to this tutor appear here.'}
             </p>
           </div>
         ) : (

@@ -3,6 +3,7 @@ import {
   ArrowLeft,
   Building2,
   ExternalLink,
+  GraduationCap,
   Mail,
   Pencil,
   Shield,
@@ -114,6 +115,17 @@ export function StaffHeader({ user, entity, onDelete }: StaffHeaderProps) {
                       </span>
                     ))
                   : null}
+                {entity.kind === 'tutor' && user.isTrainer ? (
+                  <span
+                    className={cn(
+                      'inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold',
+                      dark ? 'bg-amber-400/25 text-amber-100' : 'bg-amber-100 text-amber-800',
+                    )}
+                  >
+                    <GraduationCap className="size-3" aria-hidden />
+                    Trainer
+                  </span>
+                ) : null}
               </div>
               <h1
                 className={cn(

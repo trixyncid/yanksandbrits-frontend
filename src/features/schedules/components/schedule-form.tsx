@@ -19,6 +19,7 @@ import { Select } from '../../../shared/components/ui/select'
 import { Textarea } from '../../../shared/components/ui/textarea'
 import { cn } from '../../../shared/lib/cn'
 import { useClassroomsQuery } from '../../classrooms/hooks/use-classrooms-query'
+import { compareClassrooms } from '../../classrooms/lib/compare-classrooms'
 import { fetchProgram } from '../../programs/api/programs-api'
 import { programQueryKeys } from '../../programs/api/program-query-keys'
 import { useFilteredProgramsQuery } from '../../programs/hooks/use-filtered-programs-query'
@@ -355,7 +356,7 @@ export function ScheduleForm({
               onChange={(event) => onChange('classroomId', event.target.value)}
             >
               <option value="">Select classroom</option>
-              {(classroomsQuery.data?.data ?? []).map((classroom) => (
+              {[...(classroomsQuery.data?.data ?? [])].sort(compareClassrooms).map((classroom) => (
                 <option key={classroom.id} value={classroom.id}>
                   {classroom.className || classroom.code}
                 </option>

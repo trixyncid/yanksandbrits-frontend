@@ -498,7 +498,7 @@ export default function StudentDetailPage() {
       ? [{ id: 'programs' as const, label: 'Programs', count: programCount }]
       : []),
     ...(canViewTests
-      ? [{ id: 'tests' as const, label: 'Mid & Final Tests', count: null }]
+      ? [{ id: 'tests' as const, label: 'Pre, Mid & Final Tests', count: null }]
       : []),
     ...(canViewPayments
       ? [{ id: 'payments' as const, label: 'Payments', count: null }]

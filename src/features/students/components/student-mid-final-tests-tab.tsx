@@ -61,7 +61,7 @@ export function StudentMidFinalTestsTab({ student }: { student: StudentDetail })
       className={buttonVariants({ size: 'sm' })}
     >
       <Plus className="size-4" />
-      Add Mid / Final test
+      Add Pre / Mid / Final test
     </Link>
   )
 
@@ -73,7 +73,7 @@ export function StudentMidFinalTestsTab({ student }: { student: StudentDetail })
             <ClipboardCheck className="size-[1.1rem]" strokeWidth={1.9} />
           </span>
           <div className="min-w-0">
-            <h3 className="text-base font-bold tracking-tight text-ink">Mid &amp; Final Tests</h3>
+            <h3 className="text-base font-bold tracking-tight text-ink">Pre, Mid &amp; Final Tests</h3>
             <p className="mt-0.5 text-xs text-slate-500">
               Prediction tests taken during IELTS A, IELTS B, SAT or General English.
             </p>
@@ -96,8 +96,8 @@ export function StudentMidFinalTestsTab({ student }: { student: StudentDetail })
       ) : tests.length === 0 ? (
         <EmptyState
           icon={ClipboardCheck}
-          title="No Mid or Final tests yet"
-          description="Record a Mid Test or Final Test for this student's program."
+          title="No Pre, Mid or Final tests yet"
+          description="Record a Pre Test, Mid Test or Final Test for this student's program."
           action={addLink}
         />
       ) : (

@@ -92,7 +92,7 @@ const generalEnglishWritingSchema = z.object({
 const baseFields = {
   studentSource: z.enum(['prospect', 'enrolled']),
   studentId: z.string().min(1, 'Select a student.'),
-  retestKind: z.enum(['', 'MID', 'FIN']),
+  retestKind: z.enum(['', 'PRE', 'MID', 'FIN']),
   retestProgram: z.enum(['', 'IEL_A', 'IEL_B', 'SAT', 'GEN']),
   listening: optionalScore,
   reading: optionalScore,
@@ -132,7 +132,7 @@ export const predictionTestFormSchema = z
   })
   .refine(
     (values) => values.studentSource !== 'enrolled' || values.retestKind !== '',
-    { message: 'Choose Mid Test or Final Test.', path: ['retestKind'] },
+    { message: 'Choose Pre Test, Mid Test or Final Test.', path: ['retestKind'] },
   )
   .refine(
     (values) => values.studentSource !== 'enrolled' || values.retestProgram !== '',
