@@ -39,12 +39,13 @@ import { Can } from '../../auth/components/can'
 import { useModulePermissions } from '../../auth/hooks/use-permissions'
 import { StudentProgramsTab } from '../components/student-programs-tab'
 import { StudentPaymentsTab } from '../components/student-payments-tab'
+import { StudentMidFinalTestsTab } from '../components/student-mid-final-tests-tab'
 import { deleteStudent } from '../api/students-api'
 import { studentQueryKeys } from '../api/student-query-keys'
 import { useStudentQuery } from '../hooks/use-student-query'
 import type { StudentDetail, StudentGender } from '../types/student'
 
-type DetailTab = 'profile' | 'programs' | 'payments'
+type DetailTab = 'profile' | 'programs' | 'tests' | 'payments'
 
 function formatDate(value: string) {
   if (!value) {
@@ -413,6 +414,7 @@ export default function StudentDetailPage() {
   const studentQuery = useStudentQuery(studentId)
   const [tab, setTab] = useState<DetailTab>('profile')
   const { canView: canViewPayments } = useModulePermissions('studentPayments')
+  const { canView: canViewTests } = useModulePermissions('predictionTests')
 
   if (studentQuery.isLoading) {
     return <StudentDetailSkeleton />
@@ -494,6 +496,9 @@ export default function StudentDetailPage() {
     { id: 'profile' as const, label: 'Profile', count: null },
     ...(student.canViewPrograms
       ? [{ id: 'programs' as const, label: 'Programs', count: programCount }]
+      : []),
+    ...(canViewTests
+      ? [{ id: 'tests' as const, label: 'Mid & Final Tests', count: null }]
       : []),
     ...(canViewPayments
       ? [{ id: 'payments' as const, label: 'Payments', count: null }]
@@ -673,6 +678,7 @@ export default function StudentDetailPage() {
         <div role="tabpanel" className="animate-in fade-in">
           {tab === 'profile' ? <StudentProfile student={student} /> : null}
           {tab === 'programs' ? <StudentProgramsTab student={student} /> : null}
+          {tab === 'tests' ? <StudentMidFinalTestsTab student={student} /> : null}
           {tab === 'payments' ? <StudentPaymentsTab student={student} /> : null}
         </div>
       </div>

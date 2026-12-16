@@ -57,6 +57,16 @@ import { hasAuthRole } from '../../auth/types/auth'
 import { useBranchesQuery } from '../../branches/hooks/use-branches-query'
 import { useTutorOptionsQuery } from '../../users/hooks/use-user-options'
 import { useProspectiveStudentOptionsQuery } from '../hooks/use-prospective-student-options-query'
+import { SegmentedChoice } from '../../prospective-students/components/prospective-student-form'
+import {
+  RETEST_KIND_OPTIONS,
+  RETEST_PROGRAM_COURSE,
+  RETEST_PROGRAM_OPTIONS,
+  retestKindLabel,
+  retestProgramLabel,
+  type RetestProgram,
+} from '../lib/retest'
+import { useStudentsQuery } from '../../students/hooks/use-students-query'
 import type {
   PredictionTestAttachment,
   PredictionTestFormErrors,
@@ -383,6 +393,11 @@ export function PredictionTestForm({
   onDelete,
 }: PredictionTestFormProps) {
   const studentsQuery = useProspectiveStudentOptionsQuery()
+  const isEnrolled = mode === 'create' && values.studentSource === 'enrolled'
+  const enrolledStudentsQuery = useStudentsQuery(
+    { status: 'active' },
+    { enabled: isEnrolled },
+  )
   const branchesQuery = useBranchesQuery()
   const canEditApprovedPayment = useCanEditApprovedPayment()
   // Approved fees are view-only outside Finance, branch manager, and system admin.
@@ -409,12 +424,15 @@ export function PredictionTestForm({
     if (mode === 'edit') {
       return meta?.studentCourse ?? null
     }
+    if (isEnrolled) {
+      return values.retestProgram ? RETEST_PROGRAM_COURSE[values.retestProgram] : null
+    }
     return (
       (studentsQuery.data ?? []).find(
         (student) => student.id === values.studentId,
       )?.course ?? null
     )
-  }, [meta?.studentCourse, mode, studentsQuery.data, values.studentId])
+  }, [isEnrolled, meta?.studentCourse, mode, studentsQuery.data, values.retestProgram, values.studentId])
 
   const isBranchManager =
     !authUser?.is_superuser &&
@@ -448,6 +466,16 @@ export function PredictionTestForm({
     [studentsQuery.data],
   )
 
+  const enrolledStudentOptions = useMemo(
+    () =>
+      (enrolledStudentsQuery.data?.data ?? []).map((student) => ({
+        value: student.id,
+        label: `${student.pin} | ${student.fullName}`,
+        keywords: `${student.pin} ${student.fullName} ${student.grn}`,
+      })),
+    [enrolledStudentsQuery.data],
+  )
+
   const generalEnglishTutorOptions = useMemo(
     () =>
       (generalEnglishTutorsQuery.data ?? []).map((tutor) => ({
@@ -463,14 +491,28 @@ export function PredictionTestForm({
     [selectedStudentCourse],
   )
 
-  const hasStudent = mode === 'edit' || Boolean(values.studentId)
+  const hasStudent =
+    mode === 'edit' ||
+    (Boolean(values.studentId) && (!isEnrolled || Boolean(values.retestProgram)))
 
   const selectedStudent = useMemo(
     () =>
-      (studentsQuery.data ?? []).find(
-        (student) => student.id === values.studentId,
-      ) ?? null,
-    [studentsQuery.data, values.studentId],
+      isEnrolled
+        ? null
+        : (studentsQuery.data ?? []).find(
+            (student) => student.id === values.studentId,
+          ) ?? null,
+    [isEnrolled, studentsQuery.data, values.studentId],
+  )
+
+  const selectedEnrolledStudent = useMemo(
+    () =>
+      isEnrolled
+        ? (enrolledStudentsQuery.data?.data ?? []).find(
+            (student) => student.id === values.studentId,
+          ) ?? null
+        : null,
+    [enrolledStudentsQuery.data, isEnrolled, values.studentId],
   )
 
   const scoreGridClass = isSatCourse(selectedStudentCourse)
@@ -478,6 +520,28 @@ export function PredictionTestForm({
     : isToeflCourse(selectedStudentCourse)
       ? 'sm:grid-cols-3'
       : 'sm:grid-cols-2 xl:grid-cols-4'
+
+  function handleSourceChange(next: PredictionTestFormValues['studentSource']) {
+    onChange('studentSource', next)
+    onChange('studentId', '')
+    onChange('retestKind', '')
+    onChange('retestProgram', '')
+  }
+
+  function handleEnrolledStudentChange(nextStudentId: string) {
+    onChange('studentId', nextStudentId)
+    const selected = (enrolledStudentsQuery.data?.data ?? []).find(
+      (student) => student.id === nextStudentId,
+    )
+    if (selected?.branchId) {
+      onChange('branchId', selected.branchId)
+    }
+  }
+
+  function handleRetestProgramChange(program: '' | RetestProgram) {
+    onChange('retestProgram', program)
+    clearScoresForCourse(program ? RETEST_PROGRAM_COURSE[program] : null)
+  }
 
   function handleStudentChange(nextStudentId: string) {
     onChange('studentId', nextStudentId)
@@ -487,14 +551,19 @@ export function PredictionTestForm({
     if (selected?.branchId) {
       onChange('branchId', selected.branchId)
     }
-    if (isSatCourse(selected?.course)) {
+    clearScoresForCourse(selected?.course)
+  }
+
+  // Keeps only the score fields the course uses.
+  function clearScoresForCourse(course: string | null | undefined) {
+    if (isSatCourse(course)) {
       onChange('listening', '')
       onChange('writing', '')
       onChange('speaking', '')
     } else if (
-      isGeneralEnglishCourse(selected?.course) ||
-      isComputerScienceCourse(selected?.course) ||
-      isNoneCourse(selected?.course)
+      isGeneralEnglishCourse(course) ||
+      isComputerScienceCourse(course) ||
+      isNoneCourse(course)
     ) {
       onChange('listening', '')
       onChange('reading', '')
@@ -504,7 +573,7 @@ export function PredictionTestForm({
     } else {
       onChange('math', '')
       onChange('writtenTestScore', '')
-      if (isToeflCourse(selected?.course)) {
+      if (isToeflCourse(course)) {
         onChange('speaking', '')
       }
     }
@@ -788,7 +857,18 @@ export function PredictionTestForm({
     : 'Select a student to continue.'
 
   const summaryName =
-    mode === 'edit' ? studentName || '—' : selectedStudent?.fullName || 'Not chosen yet'
+    mode === 'edit'
+      ? studentName || '—'
+      : selectedStudent?.fullName ||
+        (selectedEnrolledStudent
+          ? [
+              selectedEnrolledStudent.fullName,
+              retestKindLabel(values.retestKind),
+              retestProgramLabel(values.retestProgram),
+            ]
+              .filter(Boolean)
+              .join(' · ')
+          : 'Not chosen yet')
   const scoredCount = skillFields.filter(
     (skill) => values[skill.key].trim() !== '',
   ).length
@@ -1085,6 +1165,83 @@ export function PredictionTestForm({
           description="Start here. The fee follows the student’s test type. Scores can wait until they finish the test."
         >
           <Field
+            label="Who is taking the test?"
+            htmlFor="studentSource"
+            hint="Tests for existing students don't count toward marketing numbers."
+          >
+            <SegmentedChoice
+              id="studentSource"
+              label="Who is taking the test?"
+              value={values.studentSource}
+              disabled={isProgramReviewer || isCroOnly}
+              options={[
+                { value: 'prospect', label: 'Prospective student' },
+                { value: 'enrolled', label: 'Existing student' },
+              ]}
+              onChange={handleSourceChange}
+            />
+          </Field>
+          {isEnrolled ? (
+            <>
+              <Field
+                label="Student"
+                htmlFor="studentId"
+                error={errors.studentId}
+                required
+                hint="Search by PIN, name or GRN. Their branch is filled in for the payment."
+              >
+                <SearchableSelect
+                  id="studentId"
+                  value={values.studentId}
+                  options={enrolledStudentOptions}
+                  onChange={handleEnrolledStudentChange}
+                  placeholder="Select student..."
+                  searchPlaceholder="Search by PIN, name or GRN..."
+                  disabled={enrolledStudentsQuery.isLoading || isProgramReviewer || isCroOnly}
+                  emptyMessage="No active students found"
+                />
+              </Field>
+              <Field
+                label="Test"
+                htmlFor="retestKind"
+                error={errors.retestKind}
+                required
+              >
+                <SegmentedChoice
+                  id="retestKind"
+                  label="Test"
+                  value={values.retestKind}
+                  disabled={isProgramReviewer || isCroOnly}
+                  options={RETEST_KIND_OPTIONS}
+                  onChange={(next) => onChange('retestKind', next)}
+                />
+              </Field>
+              <Field
+                label="Program"
+                htmlFor="retestProgram"
+                error={errors.retestProgram}
+                required
+              >
+                <Select
+                  id="retestProgram"
+                  containerClassName="w-full sm:w-full"
+                  value={values.retestProgram}
+                  disabled={isProgramReviewer || isCroOnly}
+                  onChange={(event) =>
+                    handleRetestProgramChange(event.target.value as '' | RetestProgram)
+                  }
+                >
+                  <option value="">Select program...</option>
+                  {RETEST_PROGRAM_OPTIONS.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+            </>
+          ) : (
+          <Field
             label="Student"
             htmlFor="studentId"
             error={errors.studentId}
@@ -1102,6 +1259,7 @@ export function PredictionTestForm({
               emptyMessage="No prospective students found"
             />
           </Field>
+          )}
           {selectedStudent ? (
             <div className="flex flex-wrap items-center gap-2 rounded-2xl bg-brand-50 px-3.5 py-3">
               <span className="text-sm font-semibold text-ink">

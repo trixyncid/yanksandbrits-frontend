@@ -39,6 +39,9 @@ type UsePredictionTestFormOptions = {
 
 const apiFieldToFormField: Record<string, keyof PredictionTestFormValues> = {
   student: 'studentId',
+  enrolled_student: 'studentId',
+  retest_kind: 'retestKind',
+  retest_program: 'retestProgram',
   branch: 'branchId',
   listening: 'listening',
   reading: 'reading',

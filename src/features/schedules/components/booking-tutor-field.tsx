@@ -126,14 +126,14 @@ export function BookingTutorField({
 
   if (!ready) {
     return (
-      <p className="flex h-11 items-center rounded-full bg-canvas/70 px-4 text-sm text-slate-400">
+      <p className="flex h-11 items-center rounded-full bg-white px-4 text-sm text-slate-400 shadow-sm">
         Choose the student and program first
       </p>
     )
   }
 
   if (optionsQuery.isLoading || !options) {
-    return <div className="h-11 animate-pulse rounded-full bg-canvas" aria-busy="true" />
+    return <div className="h-11 animate-pulse rounded-full bg-white" aria-busy="true" />
   }
 
   const pending = options.pendingRequest
@@ -179,7 +179,7 @@ export function BookingTutorField({
           </p>
         </div>
       ) : locked && allocated.length === 1 && !savedNotAllocated ? (
-        <div className="flex h-11 items-center gap-2.5 rounded-full bg-canvas/70 px-4 text-sm">
+        <div className="flex h-11 items-center gap-2.5 rounded-full bg-white px-4 text-sm shadow-sm">
           <Lock className="size-3.5 shrink-0 text-slate-400" />
           <span className="min-w-0 flex-1 truncate font-medium text-ink">
             {tutorLabel(allocated[0]!)}
@@ -191,6 +191,8 @@ export function BookingTutorField({
       ) : (
         <SearchableSelect
           id="tutorId"
+          // The form section behind this field is tinted.
+          className="bg-white shadow-sm hover:bg-slate-50"
           value={value}
           options={locked ? lockedOptions : subjectOptions}
           onChange={onChange}
@@ -224,7 +226,7 @@ export function BookingTutorField({
       ) : null}
 
       {pending ? (
-        <div className="rounded-2xl bg-canvas/70 px-4 py-3 text-sm">
+        <div className="rounded-2xl bg-white px-4 py-3 text-sm shadow-sm">
           <p className="flex items-center gap-1.5 font-semibold text-ink">
             <Hourglass className="size-3.5 text-amber-600" />
             Tutor switch requested
@@ -260,7 +262,7 @@ export function BookingTutorField({
         </div>
       ) : locked ? (
         asking ? (
-          <div className="space-y-2 rounded-2xl bg-canvas/70 p-3">
+          <div className="space-y-2 rounded-2xl bg-white p-3 shadow-sm">
             <label htmlFor="switchReason" className="text-xs font-semibold text-slate-600">
               Why does this student need a different tutor?
             </label>
@@ -269,7 +271,7 @@ export function BookingTutorField({
               value={reason}
               onChange={(event) => setReason(event.target.value)}
               placeholder="e.g. The allocated tutor is on leave this month"
-              className="min-h-20 bg-white"
+              className="min-h-20"
             />
             <div className="flex justify-end gap-2">
               <Button
