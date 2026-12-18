@@ -15,6 +15,7 @@ import {
 } from '../../../shared/components/page'
 import { useSessionState } from '../../../shared/hooks/use-session-state'
 import { AdminShell } from '../../admin/components/admin-shell'
+import { ExcelImportExport } from '../../admin/components/excel-import-export'
 import { Can } from '../../auth/components/can'
 import { useIsRestrictedMarketing } from '../../auth/hooks/use-permissions'
 import { studentGroupListColumns } from '../components/student-group-list-columns'
@@ -189,6 +190,9 @@ export default function StudentGroupListPage() {
                   : 'No student groups yet'
               }
               toolbarFilters={listFilters}
+              toolbarActions={
+                <ExcelImportExport resource="student-groups" module="studentGroups" exportOnly />
+              }
             />
           </div>
         ) : null}
