@@ -21,9 +21,12 @@ function Detail({ label, value, wide }: { label: string; value: string; wide?: b
 export function LeadDetailsCard({
   lead,
   onEdit,
+  onCancelLead,
 }: {
   lead: ProspectiveStudentListItem
   onEdit: () => void
+  /** Shown only while the lead is still open. */
+  onCancelLead?: () => void
 }) {
   const gender = lead.gender === 'male' ? 'Male' : lead.gender === 'female' ? 'Female' : ''
   const referredBy = lead.referralStudentName || lead.referralName
@@ -50,16 +53,27 @@ export function LeadDetailsCard({
           </div>
         </div>
         <Can module="prospectiveStudents" action="change">
-          <Button variant="soft" size="sm" className="shrink-0 whitespace-nowrap" onClick={onEdit}>
-            <Pencil className="size-3.5" />
-            Edit details
-          </Button>
+          <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+            {onCancelLead ? (
+              <button
+                type="button"
+                onClick={onCancelLead}
+                className="rounded-full px-3 py-1.5 text-sm font-semibold text-rose-600 transition hover:bg-rose-50 focus-visible:ring-2 focus-visible:ring-rose-200 focus-visible:outline-none"
+              >
+                Mark as cancelled
+              </button>
+            ) : null}
+            <Button variant="soft" size="sm" className="whitespace-nowrap" onClick={onEdit}>
+              <Pencil className="size-3.5" />
+              Edit details
+            </Button>
+          </div>
         </Can>
       </div>
       <dl className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
         <Detail label="Phone" value={lead.phone} />
         <Detail label="Email" value={lead.email} />
-        <Detail label="Course" value={lead.course ? courseLabel(lead.course) : ''} />
+        <Detail label="Prediction test" value={lead.course ? courseLabel(lead.course) : ''} />
         <Detail label="Gender · Age" value={[gender, lead.age != null ? `${lead.age} yrs` : ''].filter(Boolean).join(' · ')} />
         <Detail label="Education counsellor" value={lead.educationCounsellor === '—' ? '' : lead.educationCounsellor} />
         <Detail label="Branch" value={lead.branch === '—' ? '' : lead.branch} />

@@ -9,6 +9,8 @@ import { fetchPredictionTests } from '../../prediction-tests/api/prediction-test
 import { predictionTestQueryKeys } from '../../prediction-tests/api/prediction-test-query-keys'
 import { PredictionTestStatusPill } from '../../prediction-tests/components/prediction-test-status-pill'
 import {
+  isFreeRetest,
+  NO_FEE_PILL_CLASS,
   RETEST_PROGRAM_COURSE,
   retestKindLabel,
   retestProgramLabel,
@@ -109,7 +111,7 @@ export function StudentMidFinalTestsTab({ student }: { student: StudentDetail })
                 <th className="px-3 py-3">Program</th>
                 <th className="px-3 py-3">Scores</th>
                 <th className="px-3 py-3">Date</th>
-                <th className="px-5 py-3">Status</th>
+                <th className="px-5 py-3">Fee</th>
               </tr>
             </thead>
             <tbody>
@@ -130,7 +132,11 @@ export function StudentMidFinalTestsTab({ student }: { student: StudentDetail })
                   <td className="px-3 py-3 tabular-nums text-slate-600">{scoreSummary(test)}</td>
                   <td className="px-3 py-3 text-slate-600">{formatDay(test.createdAt)}</td>
                   <td className="px-5 py-3">
-                    <PredictionTestStatusPill status={test.status} />
+                    {isFreeRetest(test.retestKind) ? (
+                      <span className={NO_FEE_PILL_CLASS}>No fee</span>
+                    ) : (
+                      <PredictionTestStatusPill status={test.status} />
+                    )}
                   </td>
                 </tr>
               ))}

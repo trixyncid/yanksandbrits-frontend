@@ -20,22 +20,27 @@ export type PaymentCollectionSummary = {
 }
 
 export function planStatusLabel(status: StudentPaymentPlanStatus) {
-  return status === 'complete' ? 'Complete' : 'Incomplete'
+  return status === 'complete' ? 'Fully paid' : 'Still collecting'
 }
 
 export function planStatusTone(status: StudentPaymentPlanStatus) {
   return status === 'complete' ? ('success' as const) : ('warning' as const)
 }
 
-export function termStatusLabel(status: StudentPaymentTermStatus) {
+/** A pending payment with a due date is still owed by the student, not waiting on Finance. */
+export function isUnpaidTerm(term: { status: StudentPaymentTermStatus; dueDate?: string }) {
+  return term.status === 'pending' && Boolean(term.dueDate)
+}
+
+export function termStatusLabel(status: StudentPaymentTermStatus, dueDate = '') {
   if (status === 'approved') return 'Approved'
-  if (status === 'pending') return 'Pending'
+  if (status === 'pending') return dueDate ? 'Not paid yet' : 'Waiting for Finance'
   return 'Void'
 }
 
-export function termStatusTone(status: StudentPaymentTermStatus) {
+export function termStatusTone(status: StudentPaymentTermStatus, dueDate = '') {
   if (status === 'approved') return 'success' as const
-  if (status === 'pending') return 'info' as const
+  if (status === 'pending') return dueDate ? ('neutral' as const) : ('warning' as const)
   return 'danger' as const
 }
 
@@ -198,6 +203,7 @@ export function emptyTermFormValues(
     status,
     description: '',
     paymentDate: todayIsoDate(),
+    dueDate: '',
     branchId,
   }
 }

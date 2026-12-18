@@ -106,6 +106,28 @@ export function TutorAllocationHandoffPanel({
             allocation, and each tutor has received the sessions they will
             teach.
           </p>
+          {allocation.progress.length > 0 ? (
+            <ul className="mt-3 space-y-1.5" aria-label="Sessions taught and left">
+              {allocation.progress.map((row) => (
+                <li
+                  key={`${row.section}-${row.tutorName}`}
+                  className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-2xl bg-white px-3.5 py-2.5"
+                >
+                  <p className="min-w-0 text-sm font-semibold text-ink">
+                    {row.section}
+                    <span className="font-normal text-slate-500">
+                      {' · '}
+                      {row.tutorName}
+                    </span>
+                  </p>
+                  <p className="text-sm text-slate-600 tabular-nums">
+                    {row.taught} of {row.sessions} taught ·{' '}
+                    <span className="font-bold text-ink">{row.left} left</span>
+                  </p>
+                </li>
+              ))}
+            </ul>
+          ) : null}
         </div>
       </section>
     )

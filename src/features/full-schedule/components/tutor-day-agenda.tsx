@@ -1,11 +1,65 @@
-import { CalendarX2, GraduationCap, MapPin, Users } from 'lucide-react'
-
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { CalendarX2, ChevronDown, GraduationCap, MapPin, Users } from 'lucide-react'
+import { useState } from 'react'
 import { EmptyState, ListErrorState } from '../../../shared/components/page'
 import { cn } from '../../../shared/lib/cn'
-import { jakartaHourFromIso } from '../api/tutor-schedule-api'
+import { AttendanceSheet } from '../../schedules/components/attendance-sheet'
+import {
+  fetchTutorClassStudents,
+  jakartaHourFromIso,
+  toggleTutorClassStudent,
+} from '../api/tutor-schedule-api'
 import type { TutorDaySession } from '../lib/map-tutor-day-sessions'
 
 type Badge = { label: string; className: string } | null
+
+/** The tutor marks who came. Closed by default so the day stays easy to scan. */
+function WhoCame({ sessionId }: { sessionId: string }) {
+  const [open, setOpen] = useState(false)
+  const queryClient = useQueryClient()
+  const queryKey = ['tutor-portal', 'schedules', 'students', sessionId]
+  const studentsQuery = useQuery({
+    queryKey,
+    queryFn: () => fetchTutorClassStudents(sessionId),
+    enabled: open,
+  })
+  return (
+    <div className="pt-1">
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen((value) => !value)}
+        className="inline-flex h-9 items-center gap-1.5 rounded-full bg-canvas px-3.5 text-sm font-semibold text-ink transition hover:bg-ink hover:text-white focus-visible:ring-2 focus-visible:ring-brand-300 focus-visible:outline-none"
+      >
+        Who came?
+        <ChevronDown
+          className={cn('size-4 transition', open && 'rotate-180')}
+          aria-hidden
+        />
+      </button>
+      {open ? (
+        <div className="mt-2 rounded-2xl bg-canvas p-2">
+          {studentsQuery.isLoading ? (
+            <p className="px-2 py-1 text-sm text-slate-500">Loading students…</p>
+          ) : studentsQuery.isError ? (
+            <p className="px-2 py-1 text-sm text-rose-600">
+              We couldn't load the students. Close this and try again.
+            </p>
+          ) : (
+            <AttendanceSheet
+              students={studentsQuery.data ?? []}
+              onToggle={async (attendanceId) => {
+                const present = await toggleTutorClassStudent(attendanceId)
+                void queryClient.invalidateQueries({ queryKey })
+                return present
+              }}
+            />
+          )}
+        </div>
+      ) : null}
+    </div>
+  )
+}
 
 /** One plain word for where a class stands, so nobody has to read a timeline. */
 function badgeFor(
@@ -71,7 +125,8 @@ export function TutorDayAgenda({
     )
   }
 
-  const nowHour = jakartaHourFromIso(new Date().toISOString())
+  const nowIso = new Date().toISOString()
+  const nowHour = jakartaHourFromIso(nowIso)
   const nextId = viewingToday
     ? sessions.find(
         (session) => session.status === 'ongoing' && session.startHour > nowHour,
@@ -150,6 +205,12 @@ export function TutorDayAgenda({
                   )}
                 </span>
               </p>
+              {/* Attendance opens once the class has started. */}
+              {!session.isTraining &&
+              !cancelled &&
+              Date.parse(session.startAt) <= Date.parse(nowIso) ? (
+                <WhoCame sessionId={session.id} />
+              ) : null}
             </div>
           </li>
         )

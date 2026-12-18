@@ -32,13 +32,20 @@ export type ScheduleDetail = {
   startTime: string
   endTime: string
   status: ScheduleStatusUi
+  /** The attendance sheet: who is in the class and whether each came. */
+  students: {
+    attendanceId: string
+    fullName: string
+    pin: string
+    present: boolean
+  }[]
 }
 
 export const SCHEDULE_STATUS_OPTIONS: {
   value: ScheduleStatusUi
   label: string
 }[] = [
-  { value: 'ongoing', label: 'Ongoing' },
+  { value: 'ongoing', label: 'Booked' },
   { value: 'finished', label: 'Finished' },
   { value: 'cancelled', label: 'Cancelled' },
 ]
@@ -54,6 +61,7 @@ const scheduleStatusFromApi: Record<string, ScheduleStatusUi> = {
   FINISHED: 'finished',
   CANCELLED: 'cancelled',
   Ongoing: 'ongoing',
+  Booked: 'ongoing',
   Finished: 'finished',
   Cancelled: 'cancelled',
 }

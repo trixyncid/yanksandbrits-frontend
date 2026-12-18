@@ -6,8 +6,8 @@ const STATUS_STYLES: Record<
   { label: string; longLabel: string; pill: string; dot: string }
 > = {
   pending: {
-    label: 'Pending',
-    longLabel: 'Awaiting approval by Finance',
+    label: 'Waiting for Finance',
+    longLabel: 'Waiting for Finance',
     pill: 'bg-amber-50 text-amber-700',
     dot: 'bg-amber-500',
   },

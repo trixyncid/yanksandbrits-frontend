@@ -29,6 +29,7 @@ const EMPTY_FILTERS: StudentPaymentListFilterState = { status: 'all' }
 
 const PLAN_STATUS_FILTERS: PlanStatusFilter[] = [
   'all',
+  'pending',
   'incomplete',
   'complete',
 ]
@@ -71,6 +72,8 @@ export default function StudentPaymentListPage() {
         onChange={(next) => setFilters({ status: next as PlanStatusFilter })}
         options={[
           { value: 'all', label: 'All plans' },
+          // Finance's queue: plans with a payment recorded but not approved yet.
+          { value: 'pending', label: 'Waiting for Finance' },
           { value: 'incomplete', label: 'Still collecting' },
           { value: 'complete', label: 'Fully paid' },
         ]}

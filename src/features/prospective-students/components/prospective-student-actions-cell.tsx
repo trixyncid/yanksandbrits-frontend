@@ -22,10 +22,9 @@ export function ProspectiveStudentActionsCell({
   return (
     <div className="flex items-center justify-center gap-2">
       <LeadNextAction lead={student} />
-      <Can module="prospectiveStudents" action="change">
-        <button
+      <button
           type="button"
-          aria-label={`Edit ${student.fullName}`}
+          aria-label={`Open ${student.fullName}`}
           onClick={() =>
             void navigate({
               to: '/prospective-students/$prospectiveStudentId/edit',
@@ -37,17 +36,16 @@ export function ProspectiveStudentActionsCell({
           Open
           <ArrowRight className="size-3.5" aria-hidden />
         </button>
-      </Can>
       <Can module="prospectiveStudents" action="delete">
         <button
           type="button"
           aria-label={`Delete ${student.fullName}`}
-          title="Delete lead"
+          title="Delete student response"
           onClick={() =>
             requestDeleteConfirm({
               title: `Delete ${student.fullName}?`,
-              description: `This permanently removes the lead for ${student.fullName}, including their contact and consult details. This cannot be undone.`,
-              confirmLabel: 'Delete lead',
+              description: `This permanently removes the student response for ${student.fullName}, including their contact and consult details. This cannot be undone.`,
+              confirmLabel: 'Delete student response',
               onConfirm: () => {
                 void deleteProspectiveStudent(student.id)
                   .then(async () => {
@@ -55,13 +53,13 @@ export function ProspectiveStudentActionsCell({
                       queryKey: prospectiveStudentQueryKeys.all,
                     })
                     notify('success', {
-                      title: 'Lead deleted',
+                      title: 'Student response deleted',
                       description: `${student.fullName} has been removed.`,
                     })
                   })
                   .catch((error) => {
                     notify('error', {
-                      title: 'Unable to delete lead',
+                      title: 'Unable to delete student response',
                       description: getApiErrorMessage(error),
                     })
                   })

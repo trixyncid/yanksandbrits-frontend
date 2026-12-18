@@ -68,6 +68,11 @@ type ProspectiveStudentListDto = {
       status: string
     } | null
     student_id: number | null
+    class_placement?: {
+      id: number
+      program: string
+      stage: 'awaiting' | 'approved' | 'tutors' | 'assigned'
+    } | null
   }
   marketing: number | null
   marketing_name: string | null
@@ -165,6 +170,9 @@ function mapItem(dto: ProspectiveStudentListDto): ProspectiveStudentListItem {
             : null,
           studentId:
             dto.journey.student_id == null ? null : String(dto.journey.student_id),
+          classPlacement: dto.journey.class_placement
+            ? { ...dto.journey.class_placement, id: String(dto.journey.class_placement.id) }
+            : null,
         }
       : null,
   }
@@ -413,6 +421,16 @@ export async function updateProspectiveStudent(
 ): Promise<ProspectiveStudentListItem> {
   await httpClient.patch(adminPath(`/prospective-students/${id}`), toWritePayload(values))
   return fetchProspectiveStudent(id)
+}
+
+/** Cancel or reopen a lead; every other stage follows from tests, payments and enrolling. */
+export async function setProspectiveStudentStatus(
+  id: string,
+  status: 'consult' | 'prediction_test' | 'cancelled',
+): Promise<void> {
+  await httpClient.patch(adminPath(`/prospective-students/${id}`), {
+    status: mapResponseStatusToApi(status),
+  })
 }
 
 export async function deleteProspectiveStudent(id: string): Promise<void> {

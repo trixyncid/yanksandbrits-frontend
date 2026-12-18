@@ -1,5 +1,7 @@
 import { z } from 'zod'
 
+import { isFreeRetest } from '../lib/retest'
+
 import {
   GENERAL_ENGLISH_SPEAKING_LEVELS,
   GENERAL_ENGLISH_SPEAKING_COMMENT_MAX_LENGTH,
@@ -113,7 +115,7 @@ const baseFields = {
 }
 
 const paymentFields = {
-  branchId: z.string().min(1, 'Select a branch.'),
+  branchId: z.string(),
   amount: z
     .string()
     .trim()
@@ -130,6 +132,11 @@ export const predictionTestFormSchema = z
     ...baseFields,
     ...paymentFields,
   })
+  .refine(
+    // A free Mid/Final test has no fee, so no payment branch to pick.
+    (values) => isFreeRetest(values.retestKind) || values.branchId !== '',
+    { message: 'Select a branch.', path: ['branchId'] },
+  )
   .refine(
     (values) => values.studentSource !== 'enrolled' || values.retestKind !== '',
     { message: 'Choose Pre Test, Mid Test or Final Test.', path: ['retestKind'] },

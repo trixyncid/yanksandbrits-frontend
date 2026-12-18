@@ -1,5 +1,5 @@
 import { useNavigate } from '@tanstack/react-router'
-import { ClipboardCheck, GraduationCap, Inbox, Plus, UserCheck } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { useMemo } from 'react'
 
 import {
@@ -34,8 +34,9 @@ function filterProspectiveStudent(row: ProspectiveStudentListItem, search: strin
     .includes(search)
 }
 
-const isReadyToEnroll = (lead: { canEnroll: boolean; isStudent: boolean }) =>
-  lead.canEnroll && !lead.isStudent
+/** One tab per lead, so the tab counts add up to All: a payment plan moves it to Ready. */
+const leadStage = (lead: ProspectiveStudentListItem) =>
+  lead.canEnroll && !lead.isStudent ? 'ready' : lead.status
 
 type ProspectiveStudentListFilterState = {
   counsellorId: string
@@ -99,17 +100,12 @@ export default function ProspectiveStudentListPage() {
   )
   const leads = useMemo(
     () =>
-      statusFilter === 'ready'
-        ? allLeads.filter(isReadyToEnroll)
-        : statusFilter
-          ? allLeads.filter((lead) => lead.status === statusFilter)
-          : allLeads,
+      statusFilter
+        ? allLeads.filter((lead) => leadStage(lead) === statusFilter)
+        : allLeads,
     [allLeads, statusFilter],
   )
   const loaded = studentsQuery.isSuccess
-  const readyCount = loaded ? allLeads.filter(isReadyToEnroll).length : '–'
-  const countStatus = (status: string) =>
-    loaded ? allLeads.filter((lead) => lead.status === status).length : '–'
   const setStatus = (status: string) =>
     setFilters((current) => ({ ...current, status }))
 
@@ -128,9 +124,7 @@ export default function ProspectiveStudentListPage() {
           ? null
           : tab.value === ''
             ? allLeads.length
-            : tab.value === 'ready'
-              ? allLeads.filter(isReadyToEnroll).length
-              : allLeads.filter((lead) => lead.status === tab.value).length,
+            : allLeads.filter((lead) => leadStage(lead) === tab.value).length,
       }))}
     />
   )
@@ -167,35 +161,6 @@ export default function ProspectiveStudentListPage() {
           description="Everyone who has asked about a course, from first consult to enrollment, with the counsellor following up."
           theme="sky"
           pattern="ribbons"
-          stats={[
-            {
-              id: 'all',
-              label: 'Leads',
-              value: loaded ? allLeads.length : '–',
-              icon: Inbox,
-            },
-            {
-              id: 'ready',
-              label: 'Ready to enroll',
-              value: readyCount,
-              icon: UserCheck,
-              caption: 'Payment plan in, not enrolled yet',
-            },
-            {
-              id: 'prediction-test',
-              label: 'Prediction Test',
-              value: countStatus('prediction_test'),
-              icon: ClipboardCheck,
-              caption: 'Taking the prediction test',
-            },
-            {
-              id: 'enrolled',
-              label: 'Enrolled',
-              value: countStatus('enrolled'),
-              icon: GraduationCap,
-              caption: 'Became students',
-            },
-          ]}
           spotlight={
             <Can module="prospectiveStudents" action="add">
               <HeroSpotlight
@@ -226,9 +191,9 @@ export default function ProspectiveStudentListPage() {
           <div className="animate-in fade-in slide-in-from-bottom-2 fill-mode-both">
             <DataTable
               variant="soft"
-              title="Leads"
-              description="Each lead shows its next step. Use the button on the right to move it forward."
-              totalLabel="leads"
+              title="Student responses"
+              description="Each student shows their next step. Use the button on the right to move it forward."
+              totalLabel="students"
               columns={columns}
               data={leads}
               searchPlaceholder="Search name, phone, email or SR number..."

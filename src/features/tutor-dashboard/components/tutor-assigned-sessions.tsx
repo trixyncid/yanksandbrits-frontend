@@ -18,17 +18,17 @@ export function TutorAssignedSessions({ className }: { className?: string }) {
   })
 
   const sessions = sessionsQuery.data ?? []
-  const totalSessions = sessions.reduce((sum, session) => sum + session.sessions, 0)
+  const totalLeft = sessions.reduce((sum, session) => sum + session.left, 0)
 
   return (
     <DashboardPanel className={className}>
       <DashboardCardHeader
         title="Your programs"
-        description="The programs you are assigned to teach, and how many sessions each has."
+        description="The programs you are assigned to teach, and how many sessions are left on each."
         icon={<BookOpen className="size-4" />}
         action={
           sessions.length > 0 ? (
-            <DashboardChip tone="brand">{totalSessions} sessions</DashboardChip>
+            <DashboardChip tone="brand">{totalLeft} left</DashboardChip>
           ) : null
         }
       />
@@ -67,9 +67,9 @@ export function TutorAssignedSessions({ className }: { className?: string }) {
                     'inline-flex size-10 shrink-0 items-center justify-center rounded-full text-sm font-bold tabular-nums',
                     index === 0 ? 'bg-brand-500 text-white' : 'bg-white text-brand-700',
                   )}
-                  title={`${session.sessions} ${session.sessions === 1 ? 'session' : 'sessions'}`}
+                  title={`${session.left} of ${session.sessions} sessions left`}
                 >
-                  {session.sessions}
+                  {session.left}
                 </span>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-semibold text-ink">
@@ -87,8 +87,9 @@ export function TutorAssignedSessions({ className }: { className?: string }) {
                     </p>
                   ) : null}
                 </div>
-                <span className="shrink-0 pt-0.5 text-[11px] font-semibold text-slate-500">
-                  {session.sessions === 1 ? 'session' : 'sessions'}
+                <span className="shrink-0 pt-0.5 text-right text-[11px] font-semibold text-slate-500">
+                  left
+                  <span className="block font-normal">of {session.sessions}</span>
                 </span>
               </li>
             )

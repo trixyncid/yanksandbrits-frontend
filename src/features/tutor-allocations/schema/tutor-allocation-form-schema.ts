@@ -27,7 +27,7 @@ export const tutorAllocationFormSchema = z
     classType: z.enum(['private', 'group']),
     groupSize: z.enum(['2', '3', '4']),
     program: z.enum(TUTOR_ALLOCATION_PROGRAM_CODES, {
-      message: 'Select a program.',
+      message: 'Select a course.',
     }),
     studentIds: z.tuple([z.string(), z.string(), z.string(), z.string()]),
     sessionsPerWeek: z.enum(['', '1', '2', '3', '4_6']),

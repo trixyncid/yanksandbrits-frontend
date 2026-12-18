@@ -11,6 +11,7 @@ import { fetchStudent, fetchStudents } from '../../students/api/students-api'
 import type { StudentListItem } from '../../students/types/student'
 import { summarizePaymentBranches } from '../lib/payment-display'
 import type {
+  CreditTestOption,
   StudentPaymentFormValues,
   StudentPaymentListItem,
   StudentPaymentTerm,
@@ -39,6 +40,7 @@ type StudentPaymentTermDto = {
   status: string
   description: string | null
   payment_date: string
+  due_date?: string | null
   branch?: number | null
   branch_name?: string | null
   attachments?: StudentPaymentTermAttachmentDto[]
@@ -59,12 +61,9 @@ type StudentPaymentDto = {
   paid_amount: number
   status: string
   linked_prediction_test_amount?: number
-  linked_prediction_tests?: Array<{
-    id: number
-    amount: number
-    status: string
-    created_at: string
-  }>
+  linked_prediction_tests?: CreditTestDto[]
+  credit_test?: number | null
+  credit_options?: CreditTestDto[]
   commission_base_amount?: number
   prediction_folded_into_commission?: boolean
   prediction_claimed_elsewhere?: boolean
@@ -93,6 +92,7 @@ function mapTerm(dto: StudentPaymentTermDto): StudentPaymentTerm {
     status: mapApprovalStatusFromApi(dto.status),
     description: dto.description ?? '',
     paymentDate: dto.payment_date ?? dto.created_at.slice(0, 10),
+    dueDate: dto.due_date ?? '',
     createdAt: dto.created_at,
     createdBy: dto.created_by_name ?? '—',
     branchId: dto.branch == null ? null : String(dto.branch),
@@ -140,12 +140,9 @@ function mapPayment(
         ? branches.branch
         : (student?.branch ?? '—'),
     linkedPredictionTestAmount: dto.linked_prediction_test_amount ?? 0,
-    linkedPredictionTests: (dto.linked_prediction_tests ?? []).map((item) => ({
-      id: String(item.id),
-      amount: item.amount ?? 0,
-      status: item.status,
-      createdAt: item.created_at,
-    })),
+    linkedPredictionTests: (dto.linked_prediction_tests ?? []).map(toCreditOption),
+    creditTestId: dto.credit_test != null ? String(dto.credit_test) : null,
+    creditOptions: (dto.credit_options ?? []).map(toCreditOption),
     commissionBaseAmount:
       dto.commission_base_amount ??
       Math.max(0, (dto.full_amount ?? 0) - (dto.discount_amount ?? 0)) +
@@ -162,6 +159,24 @@ function mapPayment(
   }
 }
 
+type CreditTestDto = {
+  id: number
+  amount: number
+  status: string
+  created_at: string
+  label?: string
+}
+
+function toCreditOption(item: CreditTestDto): CreditTestOption {
+  return {
+    id: String(item.id),
+    amount: item.amount ?? 0,
+    status: item.status,
+    createdAt: item.created_at,
+    label: item.label ?? 'Prediction test',
+  }
+}
+
 function toWritePayload(
   values: StudentPaymentFormValues,
   options?: { omitStatus?: boolean; omitOwner?: boolean },
@@ -175,11 +190,17 @@ function toWritePayload(
       : {}),
     // The server ignores this unless Finance or a system admin sends it.
     ...(values.recordedById ? { recorded_by: Number(values.recordedById) } : {}),
+    // Sent only once the user picked; otherwise the server pre-selects or keeps it.
+    ...(values.creditTestId !== undefined
+      ? { credit_test: values.creditTestId ? Number(values.creditTestId) : null }
+      : {}),
     terms: values.terms.map((term) => {
       const termPayload: Record<string, unknown> = {
         amount: parseCurrencyValue(term.amount),
         description: term.description.trim() || null,
         payment_date: term.paymentDate,
+        // Only a pending payment can still be due from the student.
+        due_date: term.status === 'pending' && term.dueDate ? term.dueDate : null,
         branch: term.branchId ? Number(term.branchId) : null,
       }
       if (term.id) {
@@ -352,6 +373,8 @@ export async function fetchLinkedPredictionTest(params: {
 }): Promise<{
   linkedPredictionTestAmount: number
   linkedPredictionTests: StudentPaymentListItem['linkedPredictionTests']
+  creditTestId: string | null
+  creditOptions: CreditTestOption[]
   commissionBaseAmount: number
   predictionFoldedIntoCommission: boolean
   predictionClaimedElsewhere: boolean
@@ -373,12 +396,9 @@ export async function fetchLinkedPredictionTest(params: {
   const { data } = await httpClient.get<
     ApiSuccessEnvelope<{
       linked_prediction_test_amount: number
-      linked_prediction_tests: Array<{
-        id: number
-        amount: number
-        status: string
-        created_at: string
-      }>
+      linked_prediction_tests: CreditTestDto[]
+      credit_test?: number | null
+      credit_options?: CreditTestDto[]
       commission_base_amount: number
       prediction_folded_into_commission?: boolean
       prediction_claimed_elsewhere?: boolean
@@ -389,14 +409,9 @@ export async function fetchLinkedPredictionTest(params: {
   const payload = data.data
   return {
     linkedPredictionTestAmount: payload.linked_prediction_test_amount ?? 0,
-    linkedPredictionTests: (payload.linked_prediction_tests ?? []).map(
-      (item) => ({
-        id: String(item.id),
-        amount: item.amount ?? 0,
-        status: item.status,
-        createdAt: item.created_at,
-      }),
-    ),
+    linkedPredictionTests: (payload.linked_prediction_tests ?? []).map(toCreditOption),
+    creditTestId: payload.credit_test != null ? String(payload.credit_test) : null,
+    creditOptions: (payload.credit_options ?? []).map(toCreditOption),
     commissionBaseAmount:
       payload.commission_base_amount ??
       fullAmount + (payload.linked_prediction_test_amount ?? 0),
@@ -426,6 +441,7 @@ export function studentPaymentToFormValues(
             status: term.status,
             description: term.description,
             paymentDate: term.paymentDate,
+            dueDate: term.dueDate,
             branchId: term.branchId ?? '',
           }))
         : [],

@@ -83,6 +83,8 @@ type TutorAllocationFormProps = {
     value: TutorAllocationFormValues[K],
   ) => void
   approved?: boolean
+  /** Programs were given to the students: students, sessions and tutors are final. */
+  handedOver?: boolean
   onSubmit: () => void | Promise<void>
   onCancel: () => void
   onDelete?: () => void
@@ -189,6 +191,7 @@ export function TutorAllocationForm({
   tutorNames,
   onChange,
   approved = false,
+  handedOver = false,
   onSubmit,
   onCancel,
   onDelete,
@@ -199,13 +202,21 @@ export function TutorAllocationForm({
   const isAcademicLeader = useIsAcademicLeader()
   const isSystemAdmin =
     Boolean(authUser?.is_superuser) || hasAuthRole(authUser, 'systemadmin')
-  const canEditSchedule = isSystemAdmin || isManager || isCounsellor
+  const allocationPermissions = useModulePermissions('tutorAllocations')
+  // Opened by someone who may look but not change: every field is read-only.
+  const viewOnly = mode === 'edit' && !allocationPermissions.canChange
+  // After hand-over the server refuses changes to students, sessions and tutors.
+  const classOpen = !viewOnly && !handedOver
+  const canEditSchedule =
+    !viewOnly && (isSystemAdmin || isManager || isCounsellor)
   const canEditSessions =
-    canEditSchedule || (isAcademicLeader && mode === 'edit' && approved)
+    classOpen &&
+    (canEditSchedule || (isAcademicLeader && mode === 'edit' && approved))
   const canEditTutors =
-    isSystemAdmin || (isAcademicLeader && mode === 'edit' && approved)
+    classOpen &&
+    (isSystemAdmin || (isAcademicLeader && mode === 'edit' && approved))
   // Counsellors look after the students; academic leaders only read them.
-  const canEditMembers = canEditSchedule || isSystemAdmin
+  const canEditMembers = classOpen && canEditSchedule
   // Section notes are for managers, academic leaders, and system admins only.
   const canSeeSectionNotes = isSystemAdmin || isManager || isAcademicLeader
   const noteHint = canSeeSectionNotes ? ', and a note' : ''
@@ -582,14 +593,16 @@ export function TutorAllocationForm({
         icon={Users}
         title="Who is in this class"
         description={
-          !canEditMembers
-            ? "The student's counsellor manages who is in this class. You can see the students here, but not change them."
-            : 'Pick the program first, then one student for a private class, or two to four students who share the same tutors and schedule.'
+          handedOver
+            ? 'This class has been handed over to its students, so the students, sessions and tutors can no longer change.'
+            : !canEditMembers
+              ? "The student's counsellor manages who is in this class. You can see the students here, but not change them."
+              : 'Pick the course first, then one student for a private class, or two to four students who share the same tutors and schedule.'
         }
       >
         <div className="space-y-1.5">
           <FieldLabel htmlFor="program" required>
-            Program
+            Course
           </FieldLabel>
           <Select
             id="program"
@@ -602,7 +615,7 @@ export function TutorAllocationForm({
               )
             }
           >
-            <option value="">Select a program...</option>
+            <option value="">Select a course...</option>
             {TUTOR_ALLOCATION_PROGRAM_OPTIONS.map((option) => (
               <option key={option.value} value={option.value}>
                 {option.label}
@@ -610,7 +623,9 @@ export function TutorAllocationForm({
             ))}
           </Select>
           {errors.program ? (
-            <p className="text-xs text-rose-500">{errors.program}</p>
+            <p data-field-error className="text-xs text-rose-500">
+              {errors.program}
+            </p>
           ) : null}
         </div>
         <div className="grid gap-2 sm:grid-cols-2">
@@ -682,7 +697,7 @@ export function TutorAllocationForm({
                 placeholder={
                   values.program
                     ? 'Select enrolled student...'
-                    : 'Select a program first'
+                    : 'Select a course first'
                 }
                 searchPlaceholder="Search by name or PIN..."
                 disabled={
@@ -692,7 +707,7 @@ export function TutorAllocationForm({
                 }
                 clearable
                 emptyMessage={
-                  values.program ? 'No enrolled students' : 'Select a program first'
+                  values.program ? 'No enrolled students' : 'Select a course first'
                 }
               />
               {seat.studentId && !showComputerScience ? (
@@ -707,7 +722,7 @@ export function TutorAllocationForm({
             </div>
           ))}
         </div>
-        {values.classType === 'group' && canManageStudentGroups ? (
+        {values.classType === 'group' && canManageStudentGroups && canEditMembers ? (
           <div className="rounded-3xl bg-canvas px-4 py-4">
             <FieldLabel htmlFor="student-group-name">
               Student group name
@@ -761,7 +776,9 @@ export function TutorAllocationForm({
           </div>
         ) : null}
         {errors.studentIds ? (
-          <p className="mt-2 text-xs text-rose-500">{errors.studentIds}</p>
+          <p data-field-error className="mt-2 text-xs text-rose-500">
+            {errors.studentIds}
+          </p>
         ) : null}
         {layoutError ? (
           <p className="mt-2 text-xs text-rose-500">{layoutError}</p>
@@ -795,9 +812,11 @@ export function TutorAllocationForm({
             {!canEditTutors ? (
               <span className="inline-flex items-center gap-1 rounded-full bg-canvas px-3 py-1 text-xs font-medium text-slate-500">
                 <Lock className="size-3" />
-                {mode === 'edit' && approved
-                  ? 'Tutors are chosen by an academic leader'
-                  : 'Tutors are chosen after approval'}
+                {handedOver
+                  ? 'Handed over, no more changes'
+                  : mode === 'edit' && approved
+                    ? 'Tutors are chosen by an academic leader'
+                    : 'Tutors are chosen after approval'}
               </span>
             ) : null}
           </div>
@@ -913,7 +932,7 @@ export function TutorAllocationForm({
                 </Button>
               ) : null}
               {errors.computerSciencePrograms ? (
-                <p className="mt-2 text-xs text-rose-500">
+                <p data-field-error className="mt-2 text-xs text-rose-500">
                   {errors.computerSciencePrograms}
                 </p>
               ) : null}
@@ -1341,7 +1360,11 @@ export function TutorAllocationForm({
           hint={
             mode === 'create'
               ? 'A branch manager approves the class before tutors are assigned.'
-              : 'Changes apply to every student in this class.'
+              : handedOver
+                ? 'Only the weekly schedule can still change.'
+                : approved && !isManager && !isSystemAdmin && !isAcademicLeader
+                  ? 'Changing the students or sessions sends this class back for approval.'
+                  : 'Changes apply to every student in this class.'
           }
         />
       ) : (
@@ -1422,7 +1445,7 @@ function StudentScorePanel({
         </dl>
       ) : (
         <p className="mt-2 text-sm text-slate-500">
-          No prediction test for this program on record. That's fine: it isn't
+          No prediction test for this course on record. That's fine: it isn't
           needed to join a class.
         </p>
       )}
@@ -1623,7 +1646,11 @@ function CompactCountField({
           onChange={(event) => onChange(event.target.value)}
         />
       )}
-      {error ? <p className="mt-1 text-xs text-rose-500">{error}</p> : null}
+      {error ? (
+        <p data-field-error className="mt-1 text-xs text-rose-500">
+          {error}
+        </p>
+      ) : null}
     </div>
   )
 }

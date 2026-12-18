@@ -10,7 +10,7 @@ import {
 } from '../types/schedule'
 
 const STATUS_LABEL: Record<ScheduleStatusUi, string> = {
-  ongoing: 'ONGOING',
+  ongoing: 'BOOKED',
   finished: 'FINISHED',
   cancelled: 'CANCELLED',
 }

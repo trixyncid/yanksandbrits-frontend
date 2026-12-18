@@ -13,8 +13,14 @@ export default function PredictionTestCreatePage() {
     enrolledStudentId?: string
     branchId?: string
   }
+  const returnTo = enrolledStudentId
+    ? { kind: 'student' as const, id: enrolledStudentId }
+    : studentId
+      ? { kind: 'lead' as const, id: studentId }
+      : undefined
   const form = usePredictionTestForm({
     mode: 'create',
+    returnTo,
     initialValues: {
       ...emptyPredictionTestFormValues,
       studentSource: enrolledStudentId ? 'enrolled' : 'prospect',
@@ -27,8 +33,16 @@ export default function PredictionTestCreatePage() {
     <AdminShell mainClassName="px-3 py-4 sm:px-5 sm:py-5">
       <div className="mx-auto max-w-6xl space-y-3">
         <PageHeader
-          backTo="/prediction-tests"
-          backLabel="Prediction Tests"
+          backTo={
+            returnTo?.kind === 'lead'
+              ? `/prospective-students/${returnTo.id}/edit`
+              : returnTo?.kind === 'student'
+                ? `/students/${returnTo.id}`
+                : '/prediction-tests'
+          }
+          backLabel={
+            returnTo?.kind === 'lead' ? 'Student response' : returnTo?.kind === 'student' ? 'Student' : 'Prediction Tests'
+          }
           title="Add prediction test"
           description="Choose a student and record the payment. Scores can be added after the student finishes the test."
           icon={ClipboardList}

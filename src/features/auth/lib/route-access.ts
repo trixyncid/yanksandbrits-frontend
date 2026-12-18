@@ -32,6 +32,13 @@ const ROUTE_PREFIX_RULES: RoutePrefixRule[] = [
 
 const PUBLIC_PATHS = new Set(['/profile', '/notifications', '/forbidden'])
 
+// Edit pages that open read-only; their Edit button checks the change permission itself.
+const VIEW_FIRST_EDIT_PREFIXES = [
+  '/prospective-students/',
+  '/prediction-tests/',
+  '/tutor-allocations/',
+]
+
 // Pay settings set by Finance and System Admin, whatever their page grants.
 const PAY_SETTINGS_PATHS = ['/tm-fees']
 
@@ -62,7 +69,11 @@ export function resolveRouteRequirement(pathname: string): RouteRequirement | nu
   if (data && pathname.endsWith('/new')) {
     return { view: page.openPermission, add: data.add }
   }
-  if (data && pathname.includes('/edit')) {
+  if (
+    data &&
+    pathname.includes('/edit') &&
+    !VIEW_FIRST_EDIT_PREFIXES.some((prefix) => pathname.startsWith(prefix))
+  ) {
     return { view: page.openPermission, change: data.change }
   }
   return { view: page.openPermission }

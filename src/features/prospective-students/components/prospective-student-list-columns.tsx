@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router'
 import type { ColumnDef } from '@tanstack/react-table'
 
 import { BookOpen, Mail, Phone, Users } from 'lucide-react'
@@ -42,7 +43,7 @@ export const prospectiveStudentListColumns = (
     id: 'studentDetail',
     accessorFn: (row) => `${row.fullName} ${row.email} ${row.phone}`,
     header: ({ column }) => (
-      <DataTableColumnHeader column={column} title="Student's Detail" />
+      <DataTableColumnHeader column={column} title="Student" />
     ),
     cell: ({ row }) => (
       <div className="flex min-w-[15rem] items-center gap-3 py-0.5">
@@ -51,9 +52,13 @@ export const prospectiveStudentListColumns = (
         </div>
         <div className="min-w-0">
           <div className="flex items-center gap-1.5">
-            <p className="truncate text-sm font-semibold text-slate-900">
+            <Link
+              to="/prospective-students/$prospectiveStudentId/edit"
+              params={{ prospectiveStudentId: row.original.id }}
+              className="truncate text-sm font-semibold text-slate-900 underline-offset-4 hover:underline focus-visible:underline focus-visible:outline-none"
+            >
               {row.original.fullName}
-            </p>
+            </Link>
             {row.original.gender ? (
               <span className="shrink-0 rounded-full bg-canvas px-2 py-0.5 text-[10px] font-semibold text-slate-500">
                 {row.original.gender === 'male' ? 'Male' : 'Female'}

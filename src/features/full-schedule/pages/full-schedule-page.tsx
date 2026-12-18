@@ -46,7 +46,9 @@ import { TutorMonthCalendar } from '../components/tutor-month-calendar'
 import { buildTutorMonthMarkers } from '../lib/tutor-month-markers'
 import { useTutorDayScheduleQuery } from '../hooks/use-tutor-day-schedule-query'
 import { useTutorScheduleRangeQuery } from '../hooks/use-tutor-schedule-range-query'
+import { OverdueSessionsPanel } from '../../schedules/components/overdue-sessions-panel'
 import { TutorSwitchRequestsPanel } from '../../schedules/components/tutor-switch-requests-panel'
+import type { DayScheduleRow } from '../../schedules/api/schedules-api'
 import { TutorDayAgenda } from '../components/tutor-day-agenda'
 import { WhatsappScheduleButton } from '../components/whatsapp-schedule-dialog'
 import { TutorRoster } from '../components/tutor-roster'
@@ -249,6 +251,17 @@ export default function FullSchedulePage() {
     })
   }
 
+  function openSession(row: DayScheduleRow) {
+    const [event] = mapDayRowsToWeekEvents([row], dateKey)
+    if (row.branch_id == null || !event) return
+    scheduleDialog.openEdit({
+      scheduleId: String(row.id),
+      branchId: String(row.branch_id),
+      event: weekEventToTimetableEvent(event),
+    })
+  }
+  const overduePanel = <OverdueSessionsPanel onOpen={openSession} />
+
   if (view === 'tutors') {
     return (
       <AdminShell mainClassName="px-3 pb-6 sm:px-5">
@@ -272,6 +285,7 @@ export default function FullSchedulePage() {
           />
           {switcher}
           <TutorSwitchRequestsPanel />
+          {overduePanel}
           <section className="animate-in fade-in slide-in-from-bottom-2 space-y-4 rounded-[1.75rem] bg-white p-3 sm:p-5">
             <AdminWeekToolbar
               selectedDate={selectedDate}
@@ -280,19 +294,7 @@ export default function FullSchedulePage() {
             />
             <TutorRoster
               selectedDate={selectedDate}
-              onSessionClick={
-                schedulePerms.canChange
-                  ? (row) => {
-                      const [event] = mapDayRowsToWeekEvents([row], dateKey)
-                      if (row.branch_id == null || !event) return
-                      scheduleDialog.openEdit({
-                        scheduleId: String(row.id),
-                        branchId: String(row.branch_id),
-                        event: weekEventToTimetableEvent(event),
-                      })
-                    }
-                  : undefined
-              }
+              onSessionClick={schedulePerms.canChange ? openSession : undefined}
             />
           </section>
         </div>
@@ -313,6 +315,7 @@ export default function FullSchedulePage() {
             pattern="grid"
           />
           {switcher}
+          {overduePanel}
 
           <div className="grid gap-3 lg:grid-cols-12 lg:items-start">
             <section
@@ -421,6 +424,7 @@ export default function FullSchedulePage() {
         {switcher}
 
         <TutorSwitchRequestsPanel />
+        {overduePanel}
 
         <section className="animate-in fade-in slide-in-from-bottom-2 space-y-4 rounded-[1.75rem] bg-white p-3 sm:p-5">
           <AdminWeekToolbar

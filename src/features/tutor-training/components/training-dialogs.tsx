@@ -1,6 +1,6 @@
-import { useQueryClient } from '@tanstack/react-query'
-import { addWeeks, format } from 'date-fns'
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
+import { addWeeks, format, parseISO } from 'date-fns'
+import { useMemo, useState, type FormEvent, type ReactNode } from 'react'
 
 import { getApiErrorMessage } from '../../../shared/api/errors'
 import { Button } from '../../../shared/components/ui/button'
@@ -17,14 +17,20 @@ import { Input } from '../../../shared/components/ui/input'
 import { Label } from '../../../shared/components/ui/label'
 import { Select } from '../../../shared/components/ui/select'
 import { Textarea } from '../../../shared/components/ui/textarea'
+import { timetableToneClasses } from '../../../shared/components/timetable/utils'
+import { cn } from '../../../shared/lib/cn'
 import { notify } from '../../../shared/lib/notify'
-import { useClassroomsQuery } from '../../classrooms/hooks/use-classrooms-query'
-import { toScheduleDateTime } from '../../schedules/api/schedules-api'
+import { compareRoomNames } from '../../classrooms/lib/compare-classrooms'
+import { AdminWeekCalendar } from '../../full-schedule/components/admin-week-calendar'
+import { hourToTimeString, toScheduleDateTime } from '../../schedules/api/schedules-api'
+import type { WeekScheduleEvent } from '../../schedules/lib/map-week-schedule-events'
 import {
   assignTraining,
+  fetchTrainingAvailability,
   scheduleTrainingSessions,
   tutorTrainingQueryKeys,
   updateTraining,
+  type TakenSlot,
   type TrainingOptions,
   type TutorTraining,
 } from '../api/tutor-training-api'
@@ -204,24 +210,40 @@ export function AssignTrainingDialog({
   )
 }
 
+/** "10:30" → 630 */
+function toMinutes(hhmm: string) {
+  const [h, m] = hhmm.split(':').map(Number)
+  return h * 60 + m
+}
+
+/** Time of day of a Jakarta-local ISO string, e.g. "10:30". */
+function clock(iso: string) {
+  return iso.slice(11, 16)
+}
+
+function shortDate(date: string) {
+  return format(parseISO(date), 'EEE d MMM')
+}
+
+type Clash = { key: string; text: string }
+
 export function ScheduleSessionsDialog({
   open,
   onOpenChange,
   training,
-  branchId,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   training: TutorTraining | null
-  branchId: string | null
 }) {
   const refresh = useRefresh()
-  const classroomsQuery = useClassroomsQuery({ isActive: 'active', branchId: branchId ?? undefined })
   const [day, setDay] = useState<Date | undefined>(undefined)
   const [startTime, setStartTime] = useState('10:00')
   const [endTime, setEndTime] = useState('11:00')
   const [roomId, setRoomId] = useState('')
   const [weeks, setWeeks] = useState('1')
+  // Empty until changed: the server then picks the trainer's branch.
+  const [branchId, setBranchId] = useState('')
   const [saving, setSaving] = useState(false)
   useOnOpen(open, () => {
     setDay(undefined)
@@ -229,14 +251,124 @@ export function ScheduleSessionsDialog({
     setEndTime('11:00')
     setRoomId('')
     setWeeks('1')
+    setBranchId('')
   })
+
+  const left = training ? Math.max(training.plannedSessions - training.bookedSessions, 0) : 0
+  const weekCount = Number(weeks) || 0
+  const weeksValid = weekCount >= 1 && weekCount <= Math.min(12, left)
+  const dateKey = day ? format(day, 'yyyy-MM-dd') : ''
+  const queryWeeks = weeksValid ? weekCount : 1
+  const availabilityQuery = useQuery({
+    queryKey: tutorTrainingQueryKeys.availability(training?.id ?? '', dateKey, queryWeeks, branchId),
+    queryFn: () => fetchTrainingAvailability(training!.id, { date: dateKey, weeks: queryWeeks, branchId }),
+    enabled: open && Boolean(training && dateKey),
+    placeholderData: keepPreviousData,
+  })
+  const availability = availabilityQuery.data
+
+  const timesValid = Boolean(startTime && endTime && endTime > startTime)
+  const from = timesValid ? toMinutes(startTime) : 0
+  const to = timesValid ? toMinutes(endTime) : 0
+  const overlaps = (slot: TakenSlot) =>
+    timesValid && toMinutes(clock(slot.start)) < to && toMinutes(clock(slot.end)) > from
+
+  const classrooms = useMemo(
+    () =>
+      [...(availability?.classrooms ?? [])]
+        .sort((a, b) => compareRoomNames(a.name, b.name))
+        .map((room) => ({ id: room.id, label: room.name })),
+    [availability?.classrooms],
+  )
+  const roomName = classrooms.find((room) => room.id === roomId)?.label ?? ''
+  const takenRoomIds = new Set(
+    (availability?.roomBookings ?? []).filter(overlaps).map((booking) => booking.classroomId),
+  )
+  const clashes: Clash[] = availability
+    ? [
+        ...availability.roomBookings
+          .filter((booking) => booking.classroomId === roomId && overlaps(booking))
+          .map((booking) => ({
+            key: `room-${booking.id}`,
+            text: `${roomName} is taken ${shortDate(booking.date)}, ${clock(booking.start)}–${clock(booking.end)} (${booking.label}).`,
+          })),
+        ...availability.people.flatMap((person) =>
+          person.busy.filter(overlaps).map((slot) => ({
+            key: `${person.role}-${slot.id}`,
+            text: `${person.name} is ${slot.kind === 'training' ? 'in training' : 'teaching'} ${shortDate(slot.date)}, ${clock(slot.start)}–${clock(slot.end)}.`,
+          })),
+        ),
+      ]
+    : []
+
+  const events = useMemo<WeekScheduleEvent[]>(() => {
+    if (!availability) return []
+    const repeat = availability.dates.length > 1
+    const toEvent = (
+      id: string,
+      classroomId: string,
+      title: string,
+      start: string,
+      end: string,
+      subtitle: string,
+      status: string,
+      tone: WeekScheduleEvent['tone'],
+    ): WeekScheduleEvent => {
+      const startHour = toMinutes(start) / 60
+      return {
+        id,
+        dateKey,
+        classroomId,
+        title,
+        subtitle,
+        startHour,
+        durationHours: Math.max(toMinutes(end) / 60 - startHour, 0.25),
+        startLabel: start,
+        classroom: '',
+        tutor: '',
+        searchText: '',
+        tone,
+        status,
+        statusKey: 'ongoing',
+        programId: null,
+      }
+    }
+    const taken = availability.roomBookings.map((booking) =>
+      toEvent(
+        booking.id,
+        booking.classroomId,
+        booking.label,
+        clock(booking.start),
+        clock(booking.end),
+        `${clock(booking.start)}–${clock(booking.end)}${repeat ? ` · ${shortDate(booking.date)}` : ''}`,
+        booking.kind === 'training' ? 'Training' : 'Class',
+        booking.kind === 'training' ? 'violet' : 'blue',
+      ),
+    )
+    if (!roomId || !timesValid || !training) return taken
+    const clash = takenRoomIds.has(roomId)
+    return [
+      ...taken,
+      toEvent(
+        'selection',
+        roomId,
+        training.programTitle,
+        startTime,
+        endTime,
+        repeat ? `Your ${availability.dates.length} sessions` : 'Your session',
+        clash ? 'Clash' : 'New',
+        clash ? 'rose' : 'green',
+      ),
+    ]
+    // takenRoomIds is derived from the same inputs listed here.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [availability, dateKey, roomId, startTime, endTime, timesValid, training])
+
   if (!training) return null
 
-  const left = Math.max(training.plannedSessions - training.bookedSessions, 0)
-  const weekCount = Number(weeks) || 0
-  const timesValid = Boolean(startTime && endTime && endTime > startTime)
-  const valid = Boolean(day) && timesValid && weekCount >= 1 && weekCount <= Math.min(12, left)
-  const dates = day && weekCount > 0 ? Array.from({ length: Math.min(weekCount, 12) }, (_, i) => addWeeks(day, i)) : []
+  const dates = day && weeksValid ? Array.from({ length: weekCount }, (_, i) => addWeeks(day, i)) : []
+  const checked = Boolean(availability) && !availabilityQuery.isFetching
+  const valid = Boolean(day) && timesValid && weeksValid && checked && clashes.length === 0
 
   function at(date: Date, time: string) {
     return toScheduleDateTime(format(date, 'yyyy-MM-dd'), time)
@@ -256,90 +388,208 @@ export function ScheduleSessionsDialog({
       await refresh()
       notify('success', {
         title: weekCount === 1 ? 'Session booked' : `${weekCount} sessions booked`,
-        description: `${training.programTitle} with ${training.leaderName}.`,
+        description: `${training.programTitle} with ${training.leaderName}${roomName ? ` in ${roomName}` : ''}.`,
       })
       onOpenChange(false)
     } catch (error) {
       notify('error', { title: 'Unable to book sessions', description: getApiErrorMessage(error) })
+      void availabilityQuery.refetch()
     } finally {
       setSaving(false)
     }
   }
 
+  const sessionsWord = dates.length === 1 ? 'the session' : `all ${dates.length} sessions`
+
   return (
     <Dialog open={open} onOpenChange={(next) => !saving && onOpenChange(next)}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-5xl">
         <form onSubmit={submit} noValidate>
           <DialogHeader>
             <DialogTitle>Book training sessions</DialogTitle>
             <DialogDescription>
-              {training.programTitle} · {left} of {training.plannedSessions} planned sessions left to
-              book. Clashes with classes or other training are checked for both of you.
+              {training.programTitle} with {training.leaderName} · {left} of {training.plannedSessions}{' '}
+              planned sessions left to book. Drag across a free slot in a room to pick it.
             </DialogDescription>
           </DialogHeader>
-          <div className="mt-5 space-y-4">
+
+          <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_0.9fr_1.3fr_1.3fr]">
             <FormRow label="First session" htmlFor="training-day">
               <DatePicker value={day} onChange={setDay} placeholder="Pick a date" align="start" />
             </FormRow>
-            <div className="grid grid-cols-2 gap-3">
-              <FormRow label="Starts" htmlFor="training-start">
-                <Input id="training-start" type="time" value={startTime} onChange={(e) => setStartTime(e.target.value)} />
-              </FormRow>
-              <FormRow
-                label="Ends"
-                htmlFor="training-end"
-                error={startTime && endTime && !timesValid ? 'Must end after it starts.' : undefined}
+            <FormRow label="Starts" htmlFor="training-start">
+              <Input id="training-start" type="time" value={startTime} onChange={(e) => setStartTime(e.target.value)} />
+            </FormRow>
+            <FormRow
+              label="Ends"
+              htmlFor="training-end"
+              error={startTime && endTime && !timesValid ? 'Must end after it starts.' : undefined}
+            >
+              <Input id="training-end" type="time" value={endTime} onChange={(e) => setEndTime(e.target.value)} />
+            </FormRow>
+            <FormRow
+              label="Weeks"
+              htmlFor="training-weeks"
+              error={weekCount > left ? `Only ${left} left.` : undefined}
+            >
+              <Input
+                id="training-weeks"
+                type="number"
+                min={1}
+                max={Math.min(12, Math.max(left, 1))}
+                value={weeks}
+                onChange={(event) => setWeeks(event.target.value)}
+              />
+            </FormRow>
+            <FormRow label="Branch" htmlFor="training-branch">
+              <Select
+                id="training-branch"
+                containerClassName="w-full sm:w-full"
+                value={branchId || availability?.branchId || ''}
+                disabled={!availability}
+                onChange={(event) => {
+                  setBranchId(event.target.value)
+                  setRoomId('')
+                }}
               >
-                <Input id="training-end" type="time" value={endTime} onChange={(e) => setEndTime(e.target.value)} />
-              </FormRow>
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <FormRow label="Room (optional)" htmlFor="training-room" hint="Leave empty if online.">
-                <Select
-                  id="training-room"
-                  containerClassName="w-full sm:w-full"
-                  value={roomId}
-                  onChange={(event) => setRoomId(event.target.value)}
-                >
-                  <option value="">No room</option>
-                  {(classroomsQuery.data?.data ?? []).map((room) => (
-                    <option key={room.id} value={room.id}>
-                      {room.className}
-                    </option>
-                  ))}
-                </Select>
-              </FormRow>
-              <FormRow
-                label="Repeat weekly"
-                htmlFor="training-weeks"
-                error={weekCount > left ? `Only ${left} left to book.` : undefined}
-                hint="Number of weeks"
+                {!availability ? <option value="">Pick a date first</option> : null}
+                {(availability?.branches ?? []).map((branch) => (
+                  <option key={branch.id} value={branch.id}>
+                    {branch.name}
+                  </option>
+                ))}
+              </Select>
+            </FormRow>
+            <FormRow label="Room" htmlFor="training-room">
+              <Select
+                id="training-room"
+                containerClassName="w-full sm:w-full"
+                value={roomId}
+                disabled={!availability}
+                onChange={(event) => setRoomId(event.target.value)}
               >
-                <Input
-                  id="training-weeks"
-                  type="number"
-                  min={1}
-                  max={Math.min(12, Math.max(left, 1))}
-                  value={weeks}
-                  onChange={(event) => setWeeks(event.target.value)}
-                />
-              </FormRow>
-            </div>
-            {dates.length > 0 && timesValid ? (
-              <div className="rounded-2xl bg-violet-50 p-3 text-xs text-violet-900">
-                <p className="font-semibold">
-                  {dates.length === 1 ? 'Books' : `Books ${dates.length} sessions`}
-                </p>
-                <ul className="mt-1 space-y-0.5">
-                  {dates.map((date) => (
-                    <li key={date.toISOString()}>
-                      {format(date, 'EEE d MMM yyyy')} · {startTime}–{endTime}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ) : null}
+                <option value="">No room (online)</option>
+                {classrooms.map((room) => (
+                  <option key={room.id} value={room.id}>
+                    {room.label}
+                    {takenRoomIds.has(room.id) ? ' · taken' : ''}
+                  </option>
+                ))}
+              </Select>
+            </FormRow>
           </div>
+
+          {!day ? (
+            <div className="mt-4 rounded-3xl bg-canvas px-5 py-10 text-center text-sm text-slate-500">
+              Pick the first session&apos;s date to see which rooms are free.
+            </div>
+          ) : !availability ? (
+            <div className="mt-4 h-72 animate-pulse rounded-3xl bg-canvas" />
+          ) : (
+            <div className={cn('mt-4 space-y-3 transition-opacity', availabilityQuery.isFetching && 'opacity-60')}>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {availability.people.map((person) => (
+                  <div key={person.role} className="rounded-2xl bg-canvas px-3.5 py-2.5">
+                    <p className="text-xs font-semibold text-ink">
+                      <span className="text-slate-500">
+                        {person.role === 'trainer' ? 'Trainer' : 'Trainee'} ·{' '}
+                      </span>
+                      {person.name}
+                    </p>
+                    <div className="mt-1.5 flex flex-wrap gap-1.5">
+                      {person.busy.length === 0 ? (
+                        <span className="text-xs text-emerald-700">
+                          Free {availability.dates.length > 1 ? 'on every date' : 'all day'}
+                        </span>
+                      ) : (
+                        person.busy.map((slot) => (
+                          <span
+                            key={slot.id}
+                            className={cn(
+                              'rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums',
+                              overlaps(slot) ? 'bg-rose-100 text-rose-700' : 'bg-white text-slate-600',
+                            )}
+                          >
+                            {availability.dates.length > 1 ? `${shortDate(slot.date)} · ` : ''}
+                            {clock(slot.start)}–{clock(slot.end)}{' '}
+                            {slot.kind === 'training' ? 'Training' : 'Class'}
+                          </span>
+                        ))
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {classrooms.length === 0 ? (
+                <div className="rounded-3xl bg-canvas px-5 py-8 text-center text-sm text-slate-500">
+                  No active classrooms at this branch. Pick another branch, or book it online.
+                </div>
+              ) : (
+                <>
+                  <AdminWeekCalendar
+                    dateKey={dateKey}
+                    classrooms={classrooms}
+                    events={events}
+                    maxHeight="46vh"
+                    onSlotSelect={(room, startHour, endHour) => {
+                      setRoomId(room.id)
+                      setStartTime(hourToTimeString(startHour))
+                      setEndTime(hourToTimeString(endHour))
+                    }}
+                  />
+                  <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-slate-500">
+                    <span className="inline-flex items-center gap-1.5">
+                      <span className={cn('size-2.5 rounded-sm border', timetableToneClasses.blue)} aria-hidden /> Class
+                    </span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <span className={cn('size-2.5 rounded-sm border', timetableToneClasses.violet)} aria-hidden /> Training
+                    </span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <span className={cn('size-2.5 rounded-sm border', timetableToneClasses.green)} aria-hidden /> Your session
+                    </span>
+                    {availability.dates.length > 1 ? (
+                      <span>Bookings from all {availability.dates.length} weeks are shown on one day.</span>
+                    ) : null}
+                  </p>
+                </>
+              )}
+            </div>
+          )}
+
+          {day && timesValid && weeksValid && checked ? (
+            <div
+              role="status"
+              className={cn(
+                'mt-4 rounded-2xl px-3.5 py-3 text-sm',
+                clashes.length ? 'bg-rose-50 text-rose-800' : 'bg-emerald-50 text-emerald-800',
+              )}
+            >
+              {clashes.length ? (
+                <>
+                  <p className="font-semibold">This time doesn&apos;t work:</p>
+                  <ul className="mt-1 space-y-0.5 text-xs">
+                    {clashes.slice(0, 4).map((clash) => (
+                      <li key={clash.key}>{clash.text}</li>
+                    ))}
+                    {clashes.length > 4 ? <li>…and {clashes.length - 4} more.</li> : null}
+                  </ul>
+                </>
+              ) : (
+                <>
+                  <p className="font-semibold">
+                    {roomName
+                      ? `${roomName} and both of you are free for ${sessionsWord}.`
+                      : `Online: both of you are free for ${sessionsWord}.`}
+                  </p>
+                  <p className="mt-0.5 text-xs opacity-80">
+                    {dates.map((date) => format(date, 'EEE d MMM')).join(', ')} · {startTime}–{endTime}
+                  </p>
+                </>
+              )}
+            </div>
+          ) : null}
+
           <DialogFooter>
             <Button type="button" variant="soft" disabled={saving} onClick={() => onOpenChange(false)}>
               Cancel

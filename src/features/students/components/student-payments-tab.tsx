@@ -338,8 +338,8 @@ export function StudentPaymentsTab({ student }: StudentPaymentsTabProps) {
                               {formatCurrencyAmount(term.amount)}
                             </td>
                             <td className="px-4 py-3">
-                              <DataTableBadge tone={termStatusTone(term.status)}>
-                                {termStatusLabel(term.status)}
+                              <DataTableBadge tone={termStatusTone(term.status, term.dueDate)}>
+                                {termStatusLabel(term.status, term.dueDate)}
                               </DataTableBadge>
                             </td>
                             <td className="px-4 py-3 text-slate-600">

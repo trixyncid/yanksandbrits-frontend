@@ -37,6 +37,8 @@ type AdminWeekCalendarProps = {
     endHour: number,
   ) => void
   className?: string
+  /** CSS max-height of the scroll area (default 78vh). */
+  maxHeight?: string
 }
 
 function jakartaNowParts(now = new Date()) {
@@ -95,6 +97,7 @@ export function AdminWeekCalendar({
   onEventClick,
   onSlotSelect,
   className,
+  maxHeight = '78vh',
 }: AdminWeekCalendarProps) {
   const hours = useMemo(() => hoursInRange(), [])
   const hourLabels = useMemo(() => [...hours, END_HOUR], [hours])
@@ -167,7 +170,7 @@ export function AdminWeekCalendar({
         'overflow-auto overscroll-contain rounded-3xl bg-canvas/70 ring-1 ring-brand-100',
         className,
       )}
-      style={{ maxHeight: '78vh' }}
+      style={{ maxHeight }}
     >
       <div
         className="min-w-max"

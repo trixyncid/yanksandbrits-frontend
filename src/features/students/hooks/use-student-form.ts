@@ -151,7 +151,10 @@ export function useStudentForm({
     }
 
     if (initialProspectiveStudentId) {
-      void navigate({ to: '/prospective-students' })
+      void navigate({
+        to: '/prospective-students/$prospectiveStudentId/edit',
+        params: { prospectiveStudentId: initialProspectiveStudentId },
+      })
       return
     }
 

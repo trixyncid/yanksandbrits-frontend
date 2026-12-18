@@ -1,6 +1,6 @@
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { CalendarClock, CalendarPlus, Loader2 } from 'lucide-react'
-import { useMemo, type ReactNode } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 
 import { Button } from '../../../shared/components/ui/button'
 import {
@@ -17,15 +17,19 @@ import type {
 } from '../../../shared/components/timetable'
 import { useModulePermissions } from '../../auth/hooks/use-permissions'
 import { useClassroomsQuery } from '../../classrooms/hooks/use-classrooms-query'
+import { studentQueryKeys } from '../../students/api/student-query-keys'
 import {
   emptyScheduleFormValues,
   fetchClassSchedule,
   hourToTimeString,
   scheduleToFormValues,
+  toScheduleDateTime,
+  toggleStudentAttendance,
 } from '../api/schedules-api'
 import { scheduleQueryKeys } from '../api/schedule-query-keys'
 import { useScheduleForm } from '../hooks/use-schedule-form'
-import type { ScheduleFormValues } from '../types/schedule'
+import type { ScheduleDetail, ScheduleFormValues } from '../types/schedule'
+import { AttendanceSheet } from './attendance-sheet'
 import { ScheduleForm } from './schedule-form'
 
 export type ScheduleDialogCreateContext = {
@@ -255,6 +259,7 @@ function ScheduleFormDialogEditLoader({
       scheduleId={scheduleId}
       branchId={branchId}
       initialValues={scheduleToFormValues(detailQuery.data)}
+      students={detailQuery.data.students}
       title="Edit class session"
       eventTitle={eventTitle}
       onClose={onClose}
@@ -270,9 +275,11 @@ function ScheduleFormDialogEditor({
   initialClassroomLabel,
   title,
   eventTitle,
+  students = [],
   onClose,
 }: {
   mode: 'create' | 'edit'
+  students?: ScheduleDetail['students']
   scheduleId?: string
   branchId: string
   initialValues: ScheduleFormValues
@@ -290,7 +297,7 @@ function ScheduleFormDialogEditor({
     recordLabel: eventTitle,
   })
   const { canDelete } = useModulePermissions('schedules')
-
+  const queryClient = useQueryClient()
   const classroomsQuery = useClassroomsQuery({
     branchId,
     isActive: 'active',
@@ -321,6 +328,18 @@ function ScheduleFormDialogEditor({
     initialValues.classroomId,
   ])
 
+  // Compared against the saved times, so it holds while the form is being edited.
+  const savedStatus = initialValues.status
+  const [now] = useState(() => Date.now())
+  const startsAt = Date.parse(
+    toScheduleDateTime(initialValues.date, initialValues.startTime),
+  )
+  const endsAt = Date.parse(
+    toScheduleDateTime(initialValues.date, initialValues.endTime),
+  )
+  const hasStarted = mode === 'edit' && startsAt <= now
+  const endedUnmarked = mode === 'edit' && endsAt < now && savedStatus === 'ongoing'
+
   const description =
     mode === 'create'
       ? buildCreateDescription(form.values, classroomLabel)
@@ -345,9 +364,35 @@ function ScheduleFormDialogEditor({
         isSubmitting={form.isSubmitting}
         branchId={branchId}
         onChange={form.updateField}
-        onSubmit={form.submit}
+        onSubmit={() => form.submit()}
         onCancel={form.cancel}
-        onDelete={mode === 'edit' && canDelete ? form.remove : undefined}
+        // A finished class has been taught and paid, so it cannot be deleted.
+        onDelete={
+          mode === 'edit' && canDelete && savedStatus !== 'finished'
+            ? form.remove
+            : undefined
+        }
+        onMarkFinished={
+          endedUnmarked ? () => void form.submit({ status: 'finished' }) : undefined
+        }
+        attendance={
+          hasStarted && savedStatus !== 'cancelled' && students.length > 0 ? (
+            <AttendanceSheet
+              students={students}
+              onToggle={async (attendanceId) => {
+                const present = await toggleStudentAttendance(attendanceId)
+                // Hours used and the class's own sheet both read attendance.
+                void queryClient.invalidateQueries({ queryKey: studentQueryKeys.all })
+                if (scheduleId) {
+                  void queryClient.invalidateQueries({
+                    queryKey: scheduleQueryKeys.detail(scheduleId),
+                  })
+                }
+                return present
+              }}
+            />
+          ) : undefined
+        }
       />
     </ScheduleDialogChrome>
   )

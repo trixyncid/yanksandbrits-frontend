@@ -9,6 +9,9 @@ import {
 } from 'lucide-react'
 import { useMemo } from 'react'
 
+import { isComputerScienceCourse, isNoneCourse } from '../../../shared/api/choices'
+import { isFreeRetest } from '../lib/retest'
+
 import { DataTable, ListTabs, ListToolbarFilters } from '../../../shared/components/data-table'
 import {
   HeroPillButton,
@@ -64,13 +67,22 @@ function hasAnyScore(row: PredictionTestListItem) {
 // Work queues: Finance approves fees, the counsellor or test tutor enters scores.
 const QUEUES: Record<Queue, { label: string; match: (row: PredictionTestListItem) => boolean }> = {
   all: { label: 'All', match: () => true },
-  awaiting_finance: { label: 'Awaiting Finance', match: (row) => row.status === 'pending' },
+  awaiting_finance: { label: 'Waiting for Finance', match: (row) => row.status === 'pending' },
   needs_scores: {
     label: 'Needs scores',
-    match: (row) => row.status !== 'void' && !hasAnyScore(row),
+    // Computer Science and "None" have no scores to enter.
+    match: (row) =>
+      row.status !== 'void' &&
+      !hasAnyScore(row) &&
+      !isComputerScienceCourse(row.studentCourse) &&
+      !isNoneCourse(row.studentCourse),
   },
   scored: { label: 'Scored', match: hasAnyScore },
-  paid: { label: 'Paid', match: (row) => row.status === 'approved' },
+  // Free Mid/Final tests are saved as approved but were never a fee.
+  paid: {
+    label: 'Approved',
+    match: (row) => row.status === 'approved' && !isFreeRetest(row.retestKind),
+  },
   void: { label: 'Void', match: (row) => row.status === 'void' },
 }
 
@@ -173,7 +185,7 @@ export default function PredictionTestListPage() {
         },
         {
           id: 'awaiting-finance',
-          label: 'Awaiting Finance',
+          label: 'Waiting for Finance',
           value: countOf('awaiting_finance'),
           icon: Hourglass,
           caption: 'Test fee not approved yet',

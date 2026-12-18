@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router'
 import type { ColumnDef } from '@tanstack/react-table'
 
 import { DataTableColumnHeader } from '../../../shared/components/data-table'
@@ -19,8 +20,6 @@ function formatDateTime(value: string) {
     month: 'short',
     day: 'numeric',
     year: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
   }).format(new Date(value))
 }
 
@@ -42,7 +41,7 @@ export const tutorAllocationListColumns = (
     id: 'studentRecord',
     accessorFn: (row) => studentNames(row).join(' '),
     header: ({ column }) => (
-      <DataTableColumnHeader column={column} title="Student Record" />
+      <DataTableColumnHeader column={column} title="Students" />
     ),
     cell: ({ row }) => {
       const names = studentNames(row.original)
@@ -72,9 +71,13 @@ export const tutorAllocationListColumns = (
           </div>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <p className="max-w-[16rem] truncate text-sm font-semibold text-ink">
+              <Link
+                to="/tutor-allocations/$allocationId/edit"
+                params={{ allocationId: row.original.id }}
+                className="max-w-[16rem] truncate text-sm font-semibold text-ink hover:underline"
+              >
                 {label}
-              </p>
+              </Link>
               <span className="inline-flex rounded-full bg-canvas px-2 py-0.5 text-[11px] font-semibold text-slate-600">
                 {typeLabel}
               </span>
@@ -91,7 +94,7 @@ export const tutorAllocationListColumns = (
     id: 'program',
     accessorFn: (row) => programLabel(row.program),
     header: ({ column }) => (
-      <DataTableColumnHeader column={column} title="Program" align="center" />
+      <DataTableColumnHeader column={column} title="Course" align="center" />
     ),
     cell: ({ row }) => {
       const catalog = [
@@ -157,6 +160,8 @@ export const tutorAllocationListColumns = (
       const mine = isViewersTurn(stage, viewer)
       const sections = allocationSections(row.original).filter((s) => s.sessions > 0)
       const withTutor = sections.filter((s) => s.hasTutor).length
+      const given = row.original.progress.reduce((sum, part) => sum + part.sessions, 0)
+      const left = row.original.progress.reduce((sum, part) => sum + part.left, 0)
       return (
         <div className="flex flex-col items-center gap-1 text-center">
           {mine ? (
@@ -170,6 +175,11 @@ export const tutorAllocationListColumns = (
           {stage === 'approved' && sections.length > 0 ? (
             <p className="text-xs text-slate-500 tabular-nums">
               {withTutor} of {sections.length} parts have a tutor
+            </p>
+          ) : null}
+          {stage === 'assigned' && given > 0 ? (
+            <p className="text-xs text-slate-500 tabular-nums">
+              {left} of {given} sessions left
             </p>
           ) : null}
         </div>
@@ -208,7 +218,7 @@ export const tutorAllocationListColumns = (
   {
     id: 'actions',
     enableSorting: false,
-    size: 160,
+    size: 220,
     meta: { sticky: 'right' },
     header: () => (
       <span className="block text-center text-[11px] font-semibold tracking-[0.12em] text-slate-400 uppercase">
@@ -216,7 +226,7 @@ export const tutorAllocationListColumns = (
       </span>
     ),
     cell: ({ row }) => (
-      <TutorAllocationActionsCell allocation={row.original} />
+      <TutorAllocationActionsCell allocation={row.original} viewer={viewer} />
     ),
   },
 ]

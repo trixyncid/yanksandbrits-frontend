@@ -113,6 +113,8 @@ export type TutorAllocationListItem = {
   computerSciencePrograms: ComputerScienceProgramAssignment[]
   /** Subjects the class teaches (English, Mandarin, IT, Accounting). */
   subjects: string[]
+  /** Once running: hours each tutor was given, has taught and has left. */
+  progress: AllocationProgress[]
   approved: boolean
   approvedAt: string
   approvedBy: string
@@ -193,3 +195,13 @@ export type TutorAllocationFormValues = {
 export type TutorAllocationFormErrors = Partial<
   Record<keyof TutorAllocationFormValues, string>
 >
+
+/** One tutor's part of a running class. Left is worked out from finished classes. */
+export type AllocationProgress = {
+  section: string
+  tutorName: string
+  programTitle: string
+  sessions: number
+  taught: number
+  left: number
+}

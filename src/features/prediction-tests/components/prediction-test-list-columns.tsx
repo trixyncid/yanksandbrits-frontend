@@ -12,6 +12,7 @@ import {
 import { DataTableColumnHeader } from '../../../shared/components/data-table'
 import type { PredictionTestListItem } from '../types/prediction-test'
 import { PredictionTestActionsCell } from './prediction-test-actions-cell'
+import { isFreeRetest, NO_FEE_PILL_CLASS, retestKindLabel, retestProgramLabel } from '../lib/retest'
 import { PredictionTestStatusPill } from './prediction-test-status-pill'
 
 function formatDateTime(value: string) {
@@ -88,6 +89,11 @@ export function getPredictionTestListColumns(options?: {
             {courseLabel(row.original.studentCourse)}
           </span>
         </span>
+        <p className="mt-1 text-[11px] font-medium text-slate-500">
+          {row.original.retestKind
+            ? `Student · ${[retestKindLabel(row.original.retestKind), retestProgramLabel(row.original.retestProgram)].filter(Boolean).join(' · ')}`
+            : 'Prospective student'}
+        </p>
       </div>
     ),
   },
@@ -195,7 +201,11 @@ export function getPredictionTestListColumns(options?: {
         ),
         cell: ({ row }) => (
           <div className="flex flex-col items-center gap-1">
-            <PredictionTestStatusPill status={row.original.status} />
+            {isFreeRetest(row.original.retestKind) ? (
+              <span className={NO_FEE_PILL_CLASS}>No fee</span>
+            ) : (
+              <PredictionTestStatusPill status={row.original.status} />
+            )}
             {row.original.paymentDate ? (
               <span className="text-[11px] font-medium text-slate-500">
                 {formatPaymentDate(row.original.paymentDate)}
@@ -263,7 +273,7 @@ export function getPredictionTestListColumns(options?: {
   columns.push({
     id: 'actions',
     enableSorting: false,
-    size: 170,
+    size: 300,
     meta: { sticky: 'right' },
     header: () => (
       <span className="block text-center text-[11px] font-semibold tracking-[0.12em] text-slate-400 uppercase">
