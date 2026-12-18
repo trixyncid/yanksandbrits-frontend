@@ -75,7 +75,7 @@ function FieldError({ message }: { message?: string }) {
     return null
   }
 
-  return <p className="text-xs text-rose-500">{message}</p>
+  return <p data-field-error className="text-xs text-rose-500">{message}</p>
 }
 
 export function Field({
@@ -138,7 +138,7 @@ export function SegmentedChoice<T extends string>({
   options: { value: T; label: string }[]
   onChange: (value: T) => void
   disabled?: boolean
-  columns?: 2 | 3
+  columns?: 2 | 3 | 4
 }) {
   return (
     <div
@@ -146,8 +146,11 @@ export function SegmentedChoice<T extends string>({
       role="radiogroup"
       aria-label={label}
       className={cn(
-        'grid h-12 gap-1 rounded-full bg-canvas p-1',
-        columns === 3 ? 'grid-cols-3' : 'grid-cols-2',
+        'grid gap-1 bg-canvas p-1',
+        // Four options wrap to two rows on narrow screens, so the track can't be a single pill there.
+        columns === 4
+          ? 'grid-cols-2 rounded-3xl sm:h-12 sm:grid-cols-4 sm:rounded-full'
+          : cn('h-12 rounded-full', columns === 3 ? 'grid-cols-3' : 'grid-cols-2'),
         disabled && 'opacity-60',
       )}
     >
@@ -162,7 +165,7 @@ export function SegmentedChoice<T extends string>({
             disabled={disabled}
             onClick={() => onChange(option.value)}
             className={cn(
-              'truncate rounded-full px-2 text-sm font-semibold transition',
+              'h-10 truncate rounded-full px-2 text-sm font-semibold transition',
               selected
                 ? 'bg-ink text-white shadow-sm'
                 : 'text-slate-500 hover:bg-white/70 hover:text-ink',
@@ -500,11 +503,11 @@ export function ProspectiveStudentForm({
 
           <FormSectionCard
             icon={ClipboardList}
-            title="Interest & Stage"
-            description="Which prediction test they want and where the lead stands now."
+            title="Prediction Test"
+            description="Which test they will take before choosing a course. Pick None if they go straight to payment."
             delayClassName="delay-100"
           >
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-3">
               <Field
                 label="Prediction test"
                 htmlFor="course"
@@ -531,40 +534,6 @@ export function ProspectiveStudentForm({
                   ))}
                 </Select>
               </Field>
-
-              <Field
-                label="Status"
-                htmlFor="status"
-                error={errors.status}
-                required
-                locked={values.status === 'enrolled'}
-                hint={
-                  values.status === 'enrolled'
-                    ? 'Enrolled status is locked. Ask a manager if it needs to change.'
-                    : undefined
-                }
-              >
-                <Select
-                  id="status"
-                  containerClassName="w-full sm:w-full"
-                  value={values.status}
-                  disabled={values.status === 'enrolled'}
-                  onChange={(event) =>
-                    onChange(
-                      'status',
-                      event.target
-                        .value as ProspectiveStudentFormValues['status'],
-                    )
-                  }
-                >
-                  <option value="consult">Consult</option>
-                  <option value="prediction_test">Prediction Test</option>
-                  {values.status === 'enrolled' ? (
-                    <option value="enrolled">Enrolled</option>
-                  ) : null}
-                  <option value="cancelled">Cancelled</option>
-                </Select>
-              </Field>
             </div>
           </FormSectionCard>
 
@@ -581,8 +550,8 @@ export function ProspectiveStudentForm({
                 <Lock className="mt-0.5 size-3.5 shrink-0" />
                 <p>
                   {lockConsultFields
-                    ? 'This section was set when the lead was created. Only a branch manager or system admin can change it.'
-                    : 'As an education counsellor, new leads are assigned to you automatically.'}
+                    ? 'This section was set when the student response was added. Only a branch manager or system admin can change it.'
+                    : 'New student responses you add are assigned to you automatically.'}
                 </p>
               </div>
             ) : null}
@@ -916,7 +885,7 @@ export function ProspectiveStudentForm({
         <div className="space-y-3 lg:sticky lg:top-4">
           <FormSectionCard
             icon={Eye}
-            title="Lead Summary"
+            title="Summary"
             description="Updates as you type."
             delayClassName="delay-75"
           >
@@ -993,7 +962,7 @@ export function ProspectiveStudentForm({
             <FormSectionCard
               icon={Clock3}
               title="Record Info"
-              description="System details for this lead."
+              description="When this was added and last changed."
               delayClassName="delay-100"
             >
               <dl className="grid gap-2">
@@ -1020,9 +989,9 @@ export function ProspectiveStudentForm({
         isSubmitting={isSubmitting}
         onCancel={onCancel}
         onDelete={onDelete}
-        deleteLabel="Delete lead"
-        submitLabel={mode === 'create' ? 'Create lead' : undefined}
-        hint="Review the summary before saving this lead."
+        deleteLabel="Delete student response"
+        submitLabel={mode === 'create' ? 'Add student response' : undefined}
+        hint="Check the summary, then save."
       />
     </form>
   )

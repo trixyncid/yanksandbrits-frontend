@@ -61,7 +61,8 @@ function filterAllocation(row: TutorAllocationListItem, search: string) {
   return haystack.includes(search)
 }
 
-type StageFilter = AllocationStage | 'mine' | ''
+// '' is the default view: every class not handed over yet.
+type StageFilter = AllocationStage | 'mine' | 'all' | ''
 
 type AllocationListFilterState = {
   stage: StageFilter
@@ -71,11 +72,12 @@ type AllocationListFilterState = {
 const EMPTY_FILTERS: AllocationListFilterState = { stage: '', classType: '' }
 
 const STAGE_FILTER_OPTIONS = [
-  { value: '', label: 'All' },
+  { value: '', label: 'Open classes' },
   { value: 'mine', label: 'Your turn' },
   ...(Object.keys(ALLOCATION_STAGE_LABEL) as AllocationStage[]).map(
     (stage) => ({ value: stage, label: ALLOCATION_STAGE_LABEL[stage] }),
   ),
+  { value: 'all', label: 'All, with running' },
 ]
 
 const CLASS_TYPE_FILTER_OPTIONS = [
@@ -102,8 +104,11 @@ export default function TutorAllocationListPage() {
     () =>
       allAllocations.filter((allocation) => {
         const stage = allocationStage(allocation)
-        if (filters.stage === 'mine' && !isViewersTurn(stage, viewer)) return false
-        if (filters.stage && filters.stage !== 'mine' && stage !== filters.stage) {
+        if (filters.stage === '') {
+          if (stage === 'assigned') return false
+        } else if (filters.stage === 'mine') {
+          if (!isViewersTurn(stage, viewer)) return false
+        } else if (filters.stage !== 'all' && stage !== filters.stage) {
           return false
         }
         if (filters.classType && allocation.classType !== filters.classType) {
@@ -190,18 +195,17 @@ export default function TutorAllocationListPage() {
             <DataTable
               variant="soft"
               title="Classes"
-              description="Each class goes through 3 steps: approve, choose tutors, hand over to students. Open a class to do your step."
               totalLabel="classes"
               columns={columns}
               data={allocations}
-              searchPlaceholder="Search by student, PIN or program..."
+              searchPlaceholder="Search by student, PIN or course..."
               searchVariant="pill"
               globalFilterFn={filterAllocation}
               initialPageSize={10}
               emptyMessage={
                 hasActiveFilters
                   ? 'No classes match these filters'
-                  : 'No classes yet'
+                  : 'No open classes. Set Status to Running to see classes already handed over.'
               }
               toolbarFilters={listFilters}
             />

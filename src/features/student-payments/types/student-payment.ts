@@ -13,6 +13,8 @@ export type StudentPaymentTerm = {
   status: StudentPaymentTermStatus
   description: string
   paymentDate: string
+  /** Set while the student has not paid this yet; '' once the money is in. */
+  dueDate: string
   createdAt: string
   createdBy: string
   branchId: string | null
@@ -39,12 +41,11 @@ export type StudentPaymentListItem = {
   branch: string
   /** Approved pretest amount claimed by this plan for commission (once per person). */
   linkedPredictionTestAmount: number
-  linkedPredictionTests: Array<{
-    id: string
-    amount: number
-    status: string
-    createdAt: string
-  }>
+  linkedPredictionTests: CreditTestOption[]
+  /** The prediction test whose fee this plan credits, if any. */
+  creditTestId: string | null
+  /** Tests this plan could credit (the person's own, not used by another plan). */
+  creditOptions: CreditTestOption[]
   /** Planned amount + foldable pretest for this plan only. */
   commissionBaseAmount: number
   /** True when this completed plan folds pretest into commission payout. */
@@ -65,9 +66,21 @@ export type StudentPaymentTermFormValues = {
   status: StudentPaymentTermStatus
   description: string
   paymentDate: string
+  /** Set while the student has not paid this yet; '' once the money is in. */
+  dueDate: string
   branchId: string
   /** Client-only staged proofs; uploaded on Apply (saved terms) or after plan save. */
   proofFiles?: File[]
+}
+
+/** A prediction test fee that can come off a plan once Finance approves it. */
+export type CreditTestOption = {
+  id: string
+  amount: number
+  status: string
+  createdAt: string
+  /** e.g. "IELTS Prediction Test - Academic" or "Pre Test · IELTS A". */
+  label: string
 }
 
 export type StudentPaymentFormValues = {
@@ -79,6 +92,11 @@ export type StudentPaymentFormValues = {
   installmentPlan: 'full' | 'two' | ''
   /** Empty lets the server decide (the recorder themselves, or the student's counsellor). */
   recordedById: string
+  /**
+   * Test fee to credit: an id, '' for none, or undefined to leave it to the
+   * server (a new plan pre-selects one; a saved plan keeps its own).
+   */
+  creditTestId?: string
   terms: StudentPaymentTermFormValues[]
 }
 

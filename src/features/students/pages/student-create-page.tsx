@@ -184,8 +184,14 @@ function StudentCreateForm({
     <AdminShell mainClassName="px-3 py-4 sm:px-5 sm:py-5">
       <div className="mx-auto max-w-6xl space-y-3">
         <PageHeader
-          backTo={fromProspectPage ? '/prospective-students' : '/students'}
-          backLabel={fromProspectPage ? 'Prospective Students' : 'Students'}
+          backTo={
+            fromProspectPage && prospectiveStudentId
+              ? `/prospective-students/${prospectiveStudentId}/edit`
+              : fromProspectPage
+                ? '/prospective-students'
+                : '/students'
+          }
+          backLabel={fromProspectPage ? 'Student response' : 'Students'}
           title={fromProspectPage ? 'Enroll student' : 'Add student'}
           description={
             form.prospectiveStudentId

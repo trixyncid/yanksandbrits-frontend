@@ -105,20 +105,6 @@ function ExtraStudentFields({
             ))}
           </Select>
         </Field>
-        <Field label="Status" htmlFor={id('status')} error={errors.status}>
-          <Select
-            id={id('status')}
-            containerClassName="w-full sm:w-full"
-            value={student.status}
-            onChange={(event) =>
-              onChange('status', event.target.value as ExtraStudentValues['status'])
-            }
-          >
-            <option value="consult">Consult</option>
-            <option value="prediction_test">Prediction Test</option>
-            <option value="cancelled">Cancelled</option>
-          </Select>
-        </Field>
         <Field label="SR number" htmlFor={id('srNumber')} error={errors.srNumber} required>
           <Input
             id={id('srNumber')}

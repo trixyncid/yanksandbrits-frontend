@@ -9,6 +9,7 @@ import { Button } from '../../../shared/components/ui/button'
 import { requestDeleteConfirm } from '../../../shared/lib/delete-confirm-store'
 import { notify } from '../../../shared/lib/notify'
 import { AdminShell } from '../../admin/components/admin-shell'
+import { useInvalidateNavBadges } from '../../admin/hooks/use-nav-badges-query'
 import {
   useCanApproveTutorAllocation,
   useCanAssignAllocatedPrograms,
@@ -120,6 +121,7 @@ function TutorAllocationEditForm({
 }) {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
+  const invalidateNavBadges = useInvalidateNavBadges()
   const canApprove = useCanApproveTutorAllocation()
   const canAssign = useCanAssignAllocatedPrograms()
   const viewer = useAllocationViewer()
@@ -132,13 +134,24 @@ function TutorAllocationEditForm({
     allocationId: allocation.id,
     initialValues,
     onUpdated: (updated) => {
+      const lostApproval = current.approved && !updated.approved
       setCurrent(updated)
+      if (lostApproval) {
+        notify('warning', {
+          title: 'Saved. Needs approval again',
+          description:
+            'The students or sessions changed, so a branch manager has to approve this class again.',
+        })
+        window.scrollTo({ top: 0, behavior: 'smooth' })
+        return { stay: true, notified: true }
+      }
       const tutorsReady = updated.tutorsAllocated && !updated.programsAssigned
       if (!tutorsReady) return
       if (canAssign) {
         notify('success', {
           title: 'Ready to start classes',
-          description: 'Assign the program to the students so their sessions can begin.',
+          description:
+            'Assign the program to the students so their sessions can begin.',
         })
         window.scrollTo({ top: 0, behavior: 'smooth' })
         return { stay: true, notified: true }
@@ -157,6 +170,7 @@ function TutorAllocationEditForm({
     try {
       const updated = await approveTutorAllocation(current.id)
       setCurrent(updated)
+      invalidateNavBadges()
       await queryClient.invalidateQueries({
         queryKey: tutorAllocationQueryKeys.all,
       })
@@ -179,6 +193,7 @@ function TutorAllocationEditForm({
     try {
       const updated = await assignTutorAllocationPrograms(current.id)
       setCurrent(updated)
+      invalidateNavBadges()
       await queryClient.invalidateQueries({
         queryKey: tutorAllocationQueryKeys.all,
       })
@@ -209,6 +224,7 @@ function TutorAllocationEditForm({
         void (async () => {
           try {
             await deleteTutorAllocation(current.id)
+            invalidateNavBadges()
             await queryClient.invalidateQueries({
               queryKey: tutorAllocationQueryKeys.all,
             })
@@ -276,13 +292,19 @@ function TutorAllocationEditForm({
           errors={form.errors}
           isSubmitting={form.isSubmitting}
           approved={current.approved}
+          handedOver={current.programsAssigned}
           savedMembers={current.members}
           allocationId={current.id}
           tutorNames={current}
           onChange={form.updateField}
           onSubmit={form.submit}
           onCancel={form.cancel}
-          onDelete={canDelete ? handleDelete : undefined}
+          // Only a branch manager deletes, and never after hand-over (same as the server).
+          onDelete={
+            canDelete && canApprove && !current.programsAssigned
+              ? handleDelete
+              : undefined
+          }
         />
       </div>
     </AdminShell>

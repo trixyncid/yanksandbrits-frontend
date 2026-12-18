@@ -401,6 +401,14 @@ const tutorAllocationsRoute = createRoute({
 const tutorAllocationCreateRoute = createRoute({
   getParentRoute: () => authenticatedRoute,
   path: '/tutor-allocations/new',
+  // Optional: "Place in a class" from a lead or student seats that student first.
+  validateSearch: (search: Record<string, unknown>): { studentId?: string } => ({
+    studentId:
+      (typeof search.studentId === 'string' || typeof search.studentId === 'number') &&
+      String(search.studentId).trim()
+        ? String(search.studentId).trim()
+        : undefined,
+  }),
   component: lazyRouteComponent(
     () => import('../features/tutor-allocations/pages/tutor-allocation-create-page'),
   ),

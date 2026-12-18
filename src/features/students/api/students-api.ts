@@ -67,6 +67,11 @@ type StudentDetailDto = StudentListDto & {
   updated_by: number | null
   updated_by_name?: string | null
   account_active: boolean | null
+  class_placement?: {
+    id: number
+    program: string
+    stage: 'awaiting' | 'approved' | 'tutors' | 'assigned'
+  } | null
   prospective_student?: number | null
   image?: string | null
 }
@@ -191,6 +196,9 @@ function mapDetail(
     branch: dto.branch_name ?? '—',
     hasAccount: dto.has_account,
     accountActive: dto.account_active,
+    classPlacement: dto.class_placement
+      ? { ...dto.class_placement, id: String(dto.class_placement.id) }
+      : null,
     createdAt: dto.created_at,
     updatedAt: dto.updated_at,
     createdBy: dto.created_by_name ?? '—',

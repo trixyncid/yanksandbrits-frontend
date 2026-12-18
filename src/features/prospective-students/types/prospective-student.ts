@@ -1,3 +1,4 @@
+import type { ClassPlacement } from '../../tutor-allocations/lib/allocation-status'
 import type {
   CourseCode,
   LanguageTestCode,
@@ -74,6 +75,8 @@ export type LeadJourney = {
     complete: boolean
   } | null
   studentId: string | null
+  /** Their latest class once enrolled; null until placed in one. */
+  classPlacement: ClassPlacement | null
 }
 
 export type ProspectiveStudentFormValues = {

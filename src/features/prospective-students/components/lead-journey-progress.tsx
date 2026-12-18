@@ -12,16 +12,19 @@ const DOT: Record<string, string> = {
   todo: 'bg-slate-200',
 }
 
-/** Compact Consult → Prediction Test → Payment → Enrolled track for list rows. */
+/** Compact Consult → Prediction Test → Payment → Enrolled → Class track for list rows. */
 export function LeadJourneyProgress({
   lead,
 }: {
-  lead: Pick<ProspectiveStudentListItem, 'status' | 'canEnroll' | 'isStudent'>
+  lead: Pick<ProspectiveStudentListItem, 'status' | 'canEnroll' | 'isStudent'> & {
+    journey?: ProspectiveStudentListItem['journey']
+  }
 }) {
   const steps = journeySteps(lead)
   if (!steps) return <LeadStatusPill status="cancelled" />
 
-  const currentIndex = Math.max(steps.lastIndexOf('current'), steps.lastIndexOf('done'))
+  const current = steps.indexOf('current')
+  const currentIndex = current >= 0 ? current : steps.lastIndexOf('done')
   const label = JOURNEY_STEPS[currentIndex]
 
   return (
@@ -29,7 +32,7 @@ export function LeadJourneyProgress({
       <div
         className="flex items-center"
         role="img"
-        aria-label={`Step ${currentIndex + 1} of 4: ${label}`}
+        aria-label={`Step ${currentIndex + 1} of ${steps.length}: ${label}`}
       >
         {steps.map((state, index) => (
           <Fragment key={JOURNEY_STEPS[index]}>

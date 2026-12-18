@@ -25,6 +25,7 @@ import { PredictionTestListLoadingState } from '../components/prediction-test-li
 import { PredictionTestStatusPill } from '../components/prediction-test-status-pill'
 import { usePredictionTestForm } from '../hooks/use-prediction-test-form'
 import { usePredictionTestQuery } from '../hooks/use-prediction-test-query'
+import { retestKindLabel, retestProgramLabel } from '../lib/retest'
 import type {
   PredictionTestFormValues,
   PredictionTestListItem,
@@ -94,6 +95,8 @@ export default function PredictionTestEditPage() {
         studentSrNumber: test.studentSrNumber,
         studentCourse: test.studentCourse,
         retestForId: test.retestForId,
+        retestKind: test.retestKind,
+        retestProgram: test.retestProgram,
         educationCounsellor: test.educationCounsellor,
         branch: test.branch,
         status: test.status,
@@ -125,6 +128,8 @@ function PredictionTestEditForm({
     studentSrNumber: string
     studentCourse: string | null
     retestForId: string | null
+    retestKind: string
+    retestProgram: string
     educationCounsellor: string
     branch: string
     status: PredictionTestStatus
@@ -176,6 +181,10 @@ function PredictionTestEditForm({
   const subtitle =
     [
       detail.studentCourse ? courseLabel(detail.studentCourse) : null,
+      // An enrolled student's test: say which one.
+      [retestKindLabel(detail.retestKind), retestProgramLabel(detail.retestProgram)]
+        .filter(Boolean)
+        .join(' · ') || null,
       detail.educationCounsellor
         ? `Counsellor: ${detail.educationCounsellor}`
         : null,

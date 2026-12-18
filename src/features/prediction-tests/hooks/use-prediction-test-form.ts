@@ -35,6 +35,8 @@ type UsePredictionTestFormOptions = {
   mode: 'create' | 'edit'
   testId?: string
   initialValues?: PredictionTestFormValues
+  /** Opened from a lead or a student: go back there (its next step is shown) instead of the list. */
+  returnTo?: { kind: 'lead' | 'student'; id: string }
 }
 
 const apiFieldToFormField: Record<string, keyof PredictionTestFormValues> = {
@@ -83,6 +85,7 @@ export function usePredictionTestForm({
   mode,
   testId,
   initialValues = emptyPredictionTestFormValues,
+  returnTo,
 }: UsePredictionTestFormOptions) {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
@@ -234,14 +237,30 @@ export function usePredictionTestForm({
           mode === 'create' ? 'added' : 'saved'
         }.`,
       })
-      void navigate({ to: '/prediction-tests' })
+      goBack()
     } finally {
       setIsSubmitting(false)
     }
   }
 
+  function goBack() {
+    if (returnTo?.kind === 'lead') {
+      void navigate({
+        to: '/prospective-students/$prospectiveStudentId/edit',
+        params: { prospectiveStudentId: returnTo.id },
+      })
+    } else if (returnTo?.kind === 'student') {
+      void navigate({ to: '/students/$studentId', params: { studentId: returnTo.id } })
+    } else if (mode === 'edit' && window.history.length > 1) {
+      // Opened from a lead, a student or a payment plan: return there, not to the list.
+      window.history.back()
+    } else {
+      void navigate({ to: '/prediction-tests' })
+    }
+  }
+
   function cancel() {
-    void navigate({ to: '/prediction-tests' })
+    goBack()
   }
 
   return {

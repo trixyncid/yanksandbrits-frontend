@@ -2,10 +2,12 @@ import { parseISO } from 'date-fns'
 import { useQuery } from '@tanstack/react-query'
 import {
   CalendarPlus,
+  Check,
   Clock3,
   NotebookPen,
   Pencil,
   Trash2,
+  UserCheck,
   UsersRound,
 } from 'lucide-react'
 import { useCallback, useMemo, type FormEvent, type ReactNode } from 'react'
@@ -144,6 +146,10 @@ type ScheduleFormProps = {
   onSubmit: () => void | Promise<void>
   onCancel: () => void
   onDelete?: () => void
+  /** Set when the class has ended but is still ongoing: saves it as finished in one click. */
+  onMarkFinished?: () => void
+  /** The attendance sheet, once the class has started. */
+  attendance?: ReactNode
 }
 
 export function ScheduleForm({
@@ -156,6 +162,8 @@ export function ScheduleForm({
   onSubmit,
   onCancel,
   onDelete,
+  onMarkFinished,
+  attendance,
 }: ScheduleFormProps) {
   const classroomsQuery = useClassroomsQuery({
     branchId,
@@ -280,6 +288,33 @@ export function ScheduleForm({
       noValidate
     >
       <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-4 sm:px-6 sm:py-5">
+        {onMarkFinished ? (
+          <section className="flex flex-col gap-3 rounded-3xl bg-amber-50 p-4 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="text-sm font-bold text-ink">This class has ended</p>
+              <p className="mt-0.5 text-sm text-slate-600">
+                Mark it finished so the tutor is paid and the hours count. If
+                it did not happen, set the status to Cancelled.
+              </p>
+            </div>
+            <Button
+              type="button"
+              className="shrink-0"
+              disabled={isSubmitting}
+              onClick={onMarkFinished}
+            >
+              <Check className="size-3.5" />
+              Mark as finished
+            </Button>
+          </section>
+        ) : null}
+
+        {attendance ? (
+          <FormGroup icon={UserCheck} title="Who came">
+            {attendance}
+          </FormGroup>
+        ) : null}
+
         <FormGroup icon={Clock3} title="When and where" tone="brand">
           <div className="grid items-start gap-4 sm:grid-cols-3">
             <Field label="Date" htmlFor="date" error={errors.date} required>
@@ -500,6 +535,7 @@ export function ScheduleForm({
             label="Status"
             htmlFor="schedule-status"
             error={errors.status}
+            hint="Only finished classes are paid and count toward the student's hours."
           >
             <div
               id="schedule-status"

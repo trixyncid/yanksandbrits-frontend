@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useRef, useState } from 'react'
 
 import { getApiErrorMessage } from '../../../shared/api/errors'
+import { parseCurrencyValue } from '../../../shared/lib/currency'
 import { notify } from '../../../shared/lib/notify'
 import { useInvalidateNavBadges } from '../../admin/hooks/use-nav-badges-query'
 import { useLocksPaymentStatus } from '../../auth/hooks/use-permissions'
@@ -35,8 +36,8 @@ type UseStudentPaymentFormOptions = {
   initialValues?: StudentPaymentFormValues
   /** After create, return to this student's detail page instead of the payments list. */
   returnToStudentId?: string
-  /** After cancel/create without student return, go back to prospective students. */
-  returnToProspectiveStudents?: boolean
+  /** Opened from a lead: go back to that lead's page (it shows Enroll next). */
+  returnToLeadId?: string
 }
 
 export function useStudentPaymentForm({
@@ -44,13 +45,20 @@ export function useStudentPaymentForm({
   paymentId,
   initialValues = createEmptyStudentPaymentFormValues(),
   returnToStudentId,
-  returnToProspectiveStudents = false,
+  returnToLeadId,
 }: UseStudentPaymentFormOptions) {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const invalidateNavBadges = useInvalidateNavBadges()
   const pretestCreditRef = useRef(0)
   const scheduleCapRef = useRef(Math.max(2, initialValues.terms.length))
+  const savedScheduledRef = useRef(
+    mode === 'edit'
+      ? initialValues.terms
+          .filter((term) => term.status !== 'void')
+          .reduce((sum, term) => sum + parseCurrencyValue(term.amount), 0)
+      : null,
+  )
   const allowEnrolledProspectRef = useRef(
     mode === 'edit' &&
       Boolean(initialValues.studentId && initialValues.prospectiveStudentId),
@@ -95,7 +103,8 @@ export function useStudentPaymentForm({
   }
 
   function addTerm(initial?: Partial<StudentPaymentTermFormValues>) {
-    if (values.terms.length >= scheduleCapRef.current) {
+    // A voided payment can be replaced, so it does not use up a slot.
+    if (values.terms.filter((term) => term.status !== 'void').length >= scheduleCapRef.current) {
       notify('error', {
         title: 'Two payments is the maximum',
         description: 'Choose pay in full or 2 payments only.',
@@ -149,6 +158,7 @@ export function useStudentPaymentForm({
       pretestCreditRef.current,
       scheduleCapRef.current,
       allowEnrolledProspectRef.current,
+      savedScheduledRef.current,
     ).safeParse(nextValues)
 
     if (result.success) {
@@ -259,7 +269,7 @@ export function useStudentPaymentForm({
         }
   }
 
-  /** Where Cancel goes: back to the page the user came from. */
+  /** Where save and Cancel go: back to the page the user came from. */
   function navigateAfterSave() {
     if (returnToStudentId) {
       void navigate({
@@ -268,8 +278,16 @@ export function useStudentPaymentForm({
       })
       return
     }
-    if (returnToProspectiveStudents) {
-      void navigate({ to: '/prospective-students' })
+    if (returnToLeadId) {
+      void navigate({
+        to: '/prospective-students/$prospectiveStudentId/edit',
+        params: { prospectiveStudentId: returnToLeadId },
+      })
+      return
+    }
+    if (mode === 'edit' && window.history.length > 1) {
+      // Opened from a lead or a student: return there, not to the list.
+      window.history.back()
       return
     }
     void navigate({ to: '/student-payments' })
@@ -374,7 +392,7 @@ export function useStudentPaymentForm({
         'success',
         savedPaymentMessage(saved, mode === 'create' ? 'created' : 'updated'),
       )
-      void navigate({ to: '/student-payments' })
+      navigateAfterSave()
       return saved
     } finally {
       setIsSubmitting(false)

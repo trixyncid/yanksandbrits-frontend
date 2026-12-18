@@ -40,6 +40,7 @@ import { useModulePermissions } from '../../auth/hooks/use-permissions'
 import { StudentProgramsTab } from '../components/student-programs-tab'
 import { StudentPaymentsTab } from '../components/student-payments-tab'
 import { StudentMidFinalTestsTab } from '../components/student-mid-final-tests-tab'
+import { StudentNextStep } from '../components/student-next-step'
 import { deleteStudent } from '../api/students-api'
 import { studentQueryKeys } from '../api/student-query-keys'
 import { useStudentQuery } from '../hooks/use-student-query'
@@ -586,6 +587,8 @@ export default function StudentDetailPage() {
             </>
           }
         />
+
+        <StudentNextStep student={student} />
 
         <div
           className={cn(

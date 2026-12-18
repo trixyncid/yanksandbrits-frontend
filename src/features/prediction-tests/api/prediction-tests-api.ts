@@ -346,8 +346,8 @@ export function predictionTestToFormValues(
   return {
     studentSource: 'prospect',
     studentId: test.studentId,
-    retestKind: '',
-    retestProgram: '',
+    retestKind: test.retestKind as PredictionTestFormValues['retestKind'],
+    retestProgram: test.retestProgram as PredictionTestFormValues['retestProgram'],
     branchId: test.branchId ?? '',
     listening: sat ? '' : scoreToFormValue(test.listening),
     reading: scoreToFormValue(test.reading),

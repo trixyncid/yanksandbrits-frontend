@@ -4,7 +4,7 @@ import {
   installmentAmountCap,
   planAmountDue,
 } from '../lib/payment-display'
-import { parseCurrencyValue } from '../../../shared/lib/currency'
+import { formatCurrencyAmount, parseCurrencyValue } from '../../../shared/lib/currency'
 
 const amountSchema = z
   .string()
@@ -39,6 +39,8 @@ export function createStudentPaymentFormSchema(
   pretestCredit = 0,
   maxTerms = 2,
   allowEnrolledProspect = false,
+  /** Total of the plan's saved payments: an older plan that never added up stays editable until its payments change. */
+  savedScheduled: number | null = null,
 ) {
   return z
     .object({
@@ -82,7 +84,23 @@ export function createStudentPaymentFormSchema(
           message: 'Add at least one installment.',
         })
       }
-      if (values.terms.length > maxTerms) {
+      const liveTerms = values.terms.filter((term) => term.status !== 'void')
+      const needed = values.installmentPlan === 'two' ? 2 : 1
+      const scheduled = liveTerms.reduce(
+        (sum, term) => sum + parseCurrencyValue(term.amount),
+        0,
+      )
+      // Once the plan holds all its payments they must cover exactly what is owed.
+      const untouched =
+        savedScheduled === scheduled && liveTerms.every((term) => term.id)
+      if (!untouched && liveTerms.length >= needed && liveTerms.length > 0 && scheduled !== due) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['terms'],
+          message: `The payments add up to ${formatCurrencyAmount(scheduled)}, but the amount to collect is ${formatCurrencyAmount(due)}. Change the amounts so they match.`,
+        })
+      }
+      if (liveTerms.length > maxTerms) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           path: ['terms'],

@@ -6,6 +6,7 @@ import {
   UserCheck,
   UserRound,
 } from 'lucide-react'
+import { Link } from '@tanstack/react-router'
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 
 import {
@@ -16,6 +17,7 @@ import { FormSaveBar } from '../../../shared/components/page'
 import { CurrencyInput } from '../../../shared/components/ui/currency-input'
 import { Input } from '../../../shared/components/ui/input'
 import { SearchableSelect } from '../../../shared/components/ui/searchable-select'
+import { Select } from '../../../shared/components/ui/select'
 import {
   formatCurrencyAmount,
   parseCurrencyValue,
@@ -37,6 +39,7 @@ import { planAmountDue } from '../lib/payment-display'
 import { cn } from '../../../shared/lib/cn'
 import { DuskPanel } from './payment-ui'
 import type {
+  CreditTestOption,
   StudentPaymentFormErrors,
   StudentPaymentFormValues,
   StudentPaymentListItem,
@@ -163,22 +166,19 @@ export function StudentPaymentForm({
     ''
 
   const plannedAmount = parseCurrencyValue(values.fullAmount)
-  const linkedPredictionTestAmount =
-    linkedPredictionQuery.data?.linkedPredictionTestAmount ??
-    payment?.linkedPredictionTestAmount ??
-    0
   const predictionClaimedElsewhere =
     linkedPredictionQuery.data?.predictionClaimedElsewhere ??
     payment?.predictionClaimedElsewhere ??
     false
-  const predictionFoldedIntoCommission =
-    linkedPredictionQuery.data?.predictionFoldedIntoCommission ??
-    payment?.predictionFoldedIntoCommission ??
-    false
-  const linkedTests =
-    linkedPredictionQuery.data?.linkedPredictionTests ??
-    payment?.linkedPredictionTests ??
-    []
+  // Test fee credit: what the user picked, else what the server pre-selected or saved.
+  const creditOptions =
+    linkedPredictionQuery.data?.creditOptions ?? payment?.creditOptions ?? []
+  const creditTestId =
+    values.creditTestId ??
+    linkedPredictionQuery.data?.creditTestId ??
+    payment?.creditTestId ??
+    ''
+  const creditTest = creditOptions.find((option) => option.id === creditTestId) ?? null
   const hasOwner = Boolean(values.studentId || values.prospectiveStudentId)
   const [ownerMode, setOwnerMode] = useState<'student' | 'prospect'>(() =>
     values.prospectiveStudentId || (lockProspectiveStudent && !lockStudent)
@@ -188,24 +188,16 @@ export function StudentPaymentForm({
   const showOwnerSwitcher =
     mode === 'create' && !lockStudent && !lockProspectiveStudent
   const discountAmount = parseCurrencyValue(values.discountAmount)
-  const appliedPretest = predictionClaimedElsewhere
-    ? 0
-    : linkedPredictionTestAmount
-  const approvedPretest = predictionClaimedElsewhere
-    ? 0
-    : linkedTests.reduce(
-        (sum, test) =>
-          test.status === '2_AP' || test.status === 'approved'
-            ? sum + test.amount
-            : sum,
-        0,
-      )
-  const commissionBase = Math.max(0, plannedAmount - discountAmount) + approvedPretest
+  // Only a fee Finance has approved comes off the amount due.
+  const appliedPretest = creditTest?.status === '2_AP' ? creditTest.amount : 0
   const due = planAmountDue(plannedAmount, discountAmount, appliedPretest)
+  // What to collect from the student: the selected test fee is already paid,
+  // even while Finance has not approved it yet.
+  const toCollect = planAmountDue(plannedAmount, discountAmount, creditTest?.amount ?? 0)
 
   useEffect(() => {
-    onPretestCredit?.(appliedPretest)
-  }, [appliedPretest, onPretestCredit])
+    onPretestCredit?.(creditTest?.amount ?? 0)
+  }, [creditTest?.amount, onPretestCredit])
 
   // Follow the selected owner whenever it changes (including the first render).
   const ownerKey = `${values.studentId}|${values.prospectiveStudentId}`
@@ -214,6 +206,10 @@ export function StudentPaymentForm({
     setSyncedOwnerKey(ownerKey)
     if (values.studentId) setOwnerMode('student')
     else if (values.prospectiveStudentId) setOwnerMode('prospect')
+    // Another person has other tests: drop a pick made for the previous one.
+    if (syncedOwnerKey !== null && values.creditTestId !== undefined) {
+      onChange('creditTestId', undefined)
+    }
   }
 
   function selectOwnerMode(next: 'student' | 'prospect') {
@@ -384,6 +380,8 @@ export function StudentPaymentForm({
             </FormSectionCard>
           ) : null}
 
+          {/* Only Finance and admins can change this; for everyone else it is set automatically. */}
+          {canChangeRecorder ? (
           <FormSectionCard
             icon={UserCheck}
             title="Recorded by"
@@ -409,11 +407,12 @@ export function StudentPaymentForm({
               />
             </Field>
           </FormSectionCard>
+          ) : null}
 
           <FormSectionCard
             icon={CircleDollarSign}
             title="Fee"
-            description="Discount and a one-time pretest credit come off the course fee."
+            description="A discount and one approved prediction test fee come off the course fee."
             delayClassName="delay-75"
           >
             {feeLocked ? (
@@ -443,7 +442,7 @@ export function StudentPaymentForm({
                 htmlFor="fullAmount"
                 error={errors.fullAmount}
                 required
-                hint="Price before discount and pretest credit."
+                hint="Price before any discount or test fee credit."
               >
                 <CurrencyInput
                   id="fullAmount"
@@ -459,19 +458,13 @@ export function StudentPaymentForm({
               courseFee={plannedAmount}
               discountAmount={values.discountAmount}
               discountError={errors.discountAmount}
-              pretestCredit={appliedPretest}
               amountDue={due}
               isLoading={linkedPredictionQuery.isFetching}
               hasOwner={hasOwner}
               claimedElsewhere={predictionClaimedElsewhere}
-              foldedIntoCommission={predictionFoldedIntoCommission}
-              awaitingFinance={
-                !predictionClaimedElsewhere &&
-                linkedTests.some(
-                  (test) => test.status === '1_PD' || test.status === 'pending',
-                )
-              }
-              commissionBase={commissionBase}
+              creditOptions={creditOptions}
+              creditTest={creditTest}
+              onCreditTestChange={(id) => onChange('creditTestId', id)}
               onDiscountChange={(digits) => onChange('discountAmount', digits)}
               discountLocked={feeLocked}
             />
@@ -488,7 +481,7 @@ export function StudentPaymentForm({
               errors={errors}
               lockStatus={lockTransactionStatus}
               savedTerms={payment?.terms}
-              plannedAmount={String(due)}
+              plannedAmount={String(toCollect)}
               zeroIsCapped={plannedAmount > 0}
               paymentId={payment?.id}
               defaultBranchId={defaultBranchId}
@@ -533,7 +526,7 @@ export function StudentPaymentForm({
                 </dd>
               </div>
               <div className="flex justify-between gap-3">
-                <dt className="text-white/70">Pretest credit</dt>
+                <dt className="text-white/70">Test fee credit</dt>
                 <dd className="font-semibold tabular-nums">
                   − {formatCurrencyAmount(appliedPretest)}
                 </dd>
@@ -542,7 +535,7 @@ export function StudentPaymentForm({
             {plannedAmount > 0 || values.terms.length > 0 ? (
               <div className="mt-5 border-t border-white/15 pt-4">
                 <PaymentCollectionSummary
-                  plannedAmount={String(due)}
+                  plannedAmount={String(toCollect)}
                   courseFee={plannedAmount}
                   terms={values.terms}
                 />
@@ -599,48 +592,50 @@ export function StudentPaymentForm({
   )
 }
 
+function formatTestDay(value: string) {
+  const date = new Date(value)
+  return Number.isNaN(date.getTime())
+    ? ''
+    : new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }).format(date)
+}
+
 function PlanBalanceCard({
   courseFee,
   discountAmount,
   discountError,
-  pretestCredit,
   amountDue,
   isLoading,
   hasOwner,
   claimedElsewhere,
-  foldedIntoCommission,
-  awaitingFinance,
-  commissionBase,
+  creditOptions,
+  creditTest,
+  onCreditTestChange,
   onDiscountChange,
   discountLocked = false,
 }: {
   courseFee: number
   discountAmount: string
   discountError?: string
-  pretestCredit: number
   amountDue: number
   isLoading: boolean
   hasOwner: boolean
   claimedElsewhere: boolean
-  foldedIntoCommission: boolean
-  awaitingFinance: boolean
-  commissionBase: number
+  creditOptions: CreditTestOption[]
+  creditTest: CreditTestOption | null
+  onCreditTestChange: (id: string) => void
   onDiscountChange: (digits: string) => void
   discountLocked?: boolean
 }) {
-  const pretestNote = !hasOwner
-    ? 'Choose a student to check for a pretest payment.'
-    : isLoading && pretestCredit <= 0 && !claimedElsewhere
-      ? 'Looking up pretest payments…'
+  const approved = creditTest?.status === '2_AP'
+  const emptyNote = !hasOwner
+    ? 'Choose a student to check for a prediction test fee.'
+    : isLoading
+      ? 'Looking up prediction tests…'
       : claimedElsewhere
-        ? 'Already applied on another plan. A pretest payment can only be used once.'
-        : pretestCredit > 0
-          ? awaitingFinance
-            ? `Included on this plan before finance approves it. Commission base is ${formatCurrencyAmount(commissionBase)} until then.`
-            : foldedIntoCommission
-              ? `Applied once on this plan. Commission base is ${formatCurrencyAmount(commissionBase)}.`
-              : `Will apply to this plan once. Commission base is ${formatCurrencyAmount(commissionBase)} until the pretest is approved.`
-          : 'No pretest payment for this person.'
+        ? 'Their prediction test fee was already used on another plan. A fee is used once.'
+        : creditOptions.length > 0
+          ? 'No test fee is used on this plan.'
+          : 'No paid prediction test for this person.'
 
   return (
     <div className="overflow-hidden rounded-3xl bg-canvas">
@@ -666,25 +661,86 @@ function PlanBalanceCard({
               aria-invalid={Boolean(discountError)}
             />
             {discountError ? (
-              <p className="mt-1 text-xs text-rose-500">{discountError}</p>
+              <p data-field-error className="mt-1 text-xs text-rose-500">{discountError}</p>
             ) : null}
           </div>
         </div>
-        <BalanceRow
-          label="Pretest payment"
-          value={
-            pretestCredit > 0
-              ? `− ${formatCurrencyAmount(pretestCredit)}`
-              : formatCurrencyAmount(0)
-          }
-          hint={pretestNote}
-          emphasize={pretestCredit > 0}
-        />
+
+        <div className="space-y-2">
+          <div className="flex items-start justify-between gap-4">
+            <div className="min-w-0">
+              <p className={cn('text-sm', approved ? 'font-semibold text-brand-800' : 'text-slate-600')}>
+                Test fee credit
+              </p>
+              {creditTest ? (
+                <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500">
+                  <span>
+                    {[creditTest.label, formatTestDay(creditTest.createdAt)].filter(Boolean).join(' · ')}
+                  </span>
+                  <span
+                    className={cn(
+                      'rounded-full px-2 py-0.5 text-[11px] font-semibold',
+                      approved ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700',
+                    )}
+                  >
+                    {approved ? 'Approved' : 'Waiting for Finance'}
+                  </span>
+                  <Link
+                    to="/prediction-tests/$testId/edit"
+                    params={{ testId: creditTest.id }}
+                    className="font-semibold text-brand-700 underline-offset-4 hover:underline"
+                  >
+                    Open test
+                  </Link>
+                </p>
+              ) : (
+                <p className="mt-0.5 text-xs text-slate-500">{emptyNote}</p>
+              )}
+            </div>
+            <p
+              className={cn(
+                'shrink-0 text-sm tabular-nums',
+                approved ? 'font-bold text-brand-800' : 'font-semibold text-slate-800',
+              )}
+            >
+              {approved ? `− ${formatCurrencyAmount(creditTest.amount)}` : formatCurrencyAmount(0)}
+            </p>
+          </div>
+          {creditTest && !approved ? (
+            <p className="rounded-2xl bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900">
+              {formatCurrencyAmount(creditTest.amount)} comes off the amount due once Finance approves
+              this test fee. The student has already paid it, so the payments below add up to the rest.
+            </p>
+          ) : null}
+          {creditOptions.length > 1 || (creditOptions.length === 1 && !creditTest) ? (
+            <Select
+              aria-label="Prediction test fee to use on this plan"
+              containerClassName="w-full sm:w-full"
+              value={creditTest?.id ?? ''}
+              disabled={discountLocked}
+              onChange={(event) => onCreditTestChange(event.target.value)}
+            >
+              <option value="">Don't use a test fee</option>
+              {creditOptions.map((option) => (
+                <option key={option.id} value={option.id}>
+                  {[
+                    option.label,
+                    formatTestDay(option.createdAt),
+                    formatCurrencyAmount(option.amount),
+                    option.status === '2_AP' ? 'Approved' : 'Waiting for Finance',
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </option>
+              ))}
+            </Select>
+          ) : null}
+        </div>
       </div>
       <div className="m-1.5 rounded-[1.25rem] bg-ink px-4 py-3.5 text-white">
         <BalanceRow
           label="Amount due"
-          hint="What the student pays across their installments."
+          hint="What the student pays across their payments."
           value={formatCurrencyAmount(amountDue)}
           strong
         />

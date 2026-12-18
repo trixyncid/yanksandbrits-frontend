@@ -109,7 +109,7 @@ export const studentPaymentListColumns: ColumnDef<StudentPaymentListItem>[] = [
             {reduced ? (
               <p
                 className="truncate text-[11px] text-slate-400 line-through tabular-nums"
-                title="Course fee before discount and pretest credit"
+                title="Course fee before discount and test fee credit"
               >
                 {formatCurrencyAmount(row.original.fullAmount)}
               </p>
@@ -248,7 +248,7 @@ export const studentPaymentListColumns: ColumnDef<StudentPaymentListItem>[] = [
   {
     id: 'actions',
     enableSorting: false,
-    size: 170,
+    size: 340,
     meta: { sticky: 'right' },
     header: () => (
       <span className="block text-center text-[11px] font-semibold tracking-[0.12em] text-slate-400 uppercase">

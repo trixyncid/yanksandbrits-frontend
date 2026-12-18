@@ -14,7 +14,7 @@ import {
 import { Can } from '../../auth/components/can'
 import type { AllocationStage } from '../lib/allocation-status'
 
-type StageFilter = AllocationStage | 'mine' | ''
+type StageFilter = AllocationStage | 'mine' | 'all' | ''
 
 export function TutorAllocationHero({
   yourTurn,

@@ -197,9 +197,12 @@ export function useCanEditApprovedPayment() {
 /** Pending-queue sidebar badges — finance / systemadmin (and superuser). */
 export function useCanViewNavBadges() {
   const user = useAuthStore((state) => state.user)
+  // Branch managers and counsellors get the count of classes waiting on them.
+  const handsOverClasses = useCanAssignAllocatedPrograms()
   if (!user) return false
   if (user.is_superuser) return true
   return (
+    handsOverClasses ||
     hasAuthRole(user, 'finance') ||
     hasAuthRole(user, 'systemadmin') ||
     hasAuthRole(user, 'academic-leader')

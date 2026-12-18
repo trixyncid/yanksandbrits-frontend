@@ -45,6 +45,7 @@ export function useScheduleForm({
   function invalidateScheduleViews() {
     return Promise.all([
       queryClient.invalidateQueries({ queryKey: scheduleQueryKeys.days() }),
+      queryClient.invalidateQueries({ queryKey: scheduleQueryKeys.overdue() }),
       queryClient.invalidateQueries({ queryKey: ['tutor-portal', 'schedules'] }),
       queryClient.invalidateQueries({ queryKey: ['student-schedule'] }),
     ])
@@ -105,15 +106,17 @@ export function useScheduleForm({
     return false
   }
 
-  async function submit() {
-    const isValid = validateForm(values)
-
+  /** ``overrides`` saves with a change on top, e.g. the one-click "Mark as finished". */
+  async function submit(overrides: Partial<ScheduleFormValues> = {}) {
+    const submitted = { ...values, ...overrides }
+    setValues(submitted)
+    const isValid = validateForm(submitted)
     if (!isValid) {
       notify('error', {
         title:
           mode === 'create'
-            ? 'Unable to create session'
-            : 'Unable to update session',
+            ? 'Unable to book class'
+            : 'Unable to save class',
         description: 'Please check the highlighted fields and try again.',
       })
       return
@@ -123,14 +126,14 @@ export function useScheduleForm({
 
     try {
       if (mode === 'create') {
-        await createClassSchedule(values)
+        await createClassSchedule(submitted)
         await Promise.all([
           invalidateScheduleViews(),
           queryClient.invalidateQueries({ queryKey: studentQueryKeys.all }),
         ])
         notify('success', {
-          title: 'Session created',
-          description: 'The class session has been added to the timetable.',
+          title: 'Class booked',
+          description: 'It is on the schedule. The tutor and students have been told.',
         })
         onSuccess?.()
         return
@@ -140,7 +143,7 @@ export function useScheduleForm({
         return
       }
 
-      await updateClassSchedule(scheduleId, values)
+      await updateClassSchedule(scheduleId, submitted)
       await Promise.all([
         invalidateScheduleViews(),
         queryClient.invalidateQueries({
@@ -149,16 +152,22 @@ export function useScheduleForm({
         queryClient.invalidateQueries({ queryKey: studentQueryKeys.all }),
       ])
       notify('success', {
-        title: 'Session updated',
-        description: 'The class session has been saved.',
+        title:
+          submitted.status === 'finished' && values.status !== 'finished'
+            ? 'Class marked finished'
+            : 'Class saved',
+        description:
+          submitted.status === 'finished' && values.status !== 'finished'
+            ? 'It now counts toward the tutor’s pay and the students’ hours.'
+            : 'Your changes have been saved.',
       })
       onSuccess?.()
     } catch (error) {
       notify('error', {
         title:
           mode === 'create'
-            ? 'Unable to create session'
-            : 'Unable to update session',
+            ? 'Unable to book class'
+            : 'Unable to save class',
         description: getApiErrorMessage(error),
       })
     } finally {

@@ -3,7 +3,6 @@ import { format, isToday, isTomorrow, parseISO } from 'date-fns'
 import {
   CalendarClock,
   CalendarPlus,
-  Check,
   ChevronDown,
   DoorOpen,
   GraduationCap,
@@ -11,7 +10,6 @@ import {
   Plus,
   Trash2,
   UserRound,
-  X,
 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 
@@ -63,6 +61,34 @@ function StatusChip({ status }: { status: TrainingSessionStatus }) {
   )
 }
 
+/** A worded button, so nobody has to guess what a small icon does. */
+function SessionAction({
+  tone = 'plain',
+  onClick,
+  children,
+}: {
+  tone?: 'plain' | 'done' | 'danger'
+  onClick: () => void
+  children: string
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={cn(
+        'inline-flex h-7 items-center rounded-full px-2.5 text-[11px] font-semibold transition focus-visible:ring-2 focus-visible:ring-brand-300 focus-visible:outline-none',
+        tone === 'done'
+          ? 'bg-emerald-600 text-white hover:bg-emerald-700'
+          : tone === 'danger'
+            ? 'bg-canvas text-rose-600 hover:bg-rose-50'
+            : 'bg-canvas text-slate-700 hover:text-ink',
+      )}
+    >
+      {children}
+    </button>
+  )
+}
+
 /** A tutor's training programs (run by a trainer) and their full schedule. */
 export function StaffTrainingTab({ user }: { user: UserDetail }) {
   const queryClient = useQueryClient()
@@ -93,6 +119,7 @@ export function StaffTrainingTab({ user }: { user: UserDetail }) {
     canManageAll || String(me?.id) === training.leaderId
 
   const trainings = trainingsQuery.data ?? []
+  const [now] = useState(() => new Date())
   const days = useMemo(() => {
     const groups: { key: string; label: string; date: string; sessions: TrainingTimelineSession[] }[] = []
     for (const session of timelineQuery.data ?? []) {
@@ -188,7 +215,12 @@ export function StaffTrainingTab({ user }: { user: UserDetail }) {
               const manage = canManage(training)
               const pct = Math.min(100, Math.round((training.doneSessions / training.plannedSessions) * 100))
               const left = training.plannedSessions - training.bookedSessions
-              const isOpen = expanded === training.id
+              // Ended but still booked: the trainer is not paid until these are marked done.
+              const toMark = training.sessions.filter(
+                (session) => session.status === 'booked' && parseISO(session.end) < now,
+              ).length
+              // Sessions waiting to be marked are shown without a click.
+              const isOpen = expanded === training.id || (toMark > 0 && manage && expanded === null)
               return (
                 <li key={training.id} className="rounded-3xl bg-canvas/70 p-4">
                   <div className="flex items-start justify-between gap-3">
@@ -246,6 +278,15 @@ export function StaffTrainingTab({ user }: { user: UserDetail }) {
                       ? `Next: ${format(parseISO(training.nextSession.start), 'EEE d MMM, HH:mm')}${training.nextSession.classroom ? ` · ${training.nextSession.classroom}` : ''}`
                       : 'No session booked'}
                   </p>
+                  {toMark > 0 ? (
+                    <p className="mt-2 rounded-2xl bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800">
+                      {toMark === 1 ? '1 session has' : `${toMark} sessions have`} ended and{' '}
+                      {toMark === 1 ? 'is' : 'are'} not marked done.{' '}
+                      {manage
+                        ? `Mark ${toMark === 1 ? 'it' : 'them'} done so ${training.leaderName} is paid.`
+                        : `${training.leaderName} marks ${toMark === 1 ? 'it' : 'them'} done.`}
+                    </p>
+                  ) : null}
                   {training.note ? <p className="mt-2 text-xs text-slate-500">{training.note}</p> : null}
 
                   <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -258,7 +299,7 @@ export function StaffTrainingTab({ user }: { user: UserDetail }) {
                     {training.sessions.length > 0 ? (
                       <button
                         type="button"
-                        onClick={() => setExpanded(isOpen ? null : training.id)}
+                        onClick={() => setExpanded(isOpen ? '' : training.id)}
                         aria-expanded={isOpen}
                         className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 hover:text-ink"
                       >
@@ -284,35 +325,29 @@ export function StaffTrainingTab({ user }: { user: UserDetail }) {
                           <div className="flex items-center gap-1.5">
                             <StatusChip status={session.status} />
                             {manage && session.status === 'booked' ? (
-                              <>
-                                <button
-                                  type="button"
-                                  aria-label="Mark done"
-                                  title="Mark done"
-                                  onClick={() => void changeStatus(session, 'done')}
-                                  className="inline-flex size-7 items-center justify-center rounded-full bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
-                                >
-                                  <Check className="size-3.5" />
-                                </button>
-                                <button
-                                  type="button"
-                                  aria-label="Cancel session"
-                                  title="Cancel"
-                                  onClick={() => void changeStatus(session, 'cancelled')}
-                                  className="inline-flex size-7 items-center justify-center rounded-full bg-canvas text-slate-600 hover:text-ink"
-                                >
-                                  <X className="size-3.5" />
-                                </button>
-                                <button
-                                  type="button"
-                                  aria-label="Delete session"
-                                  title="Delete"
-                                  onClick={() => confirmDeleteSession(session)}
-                                  className="inline-flex size-7 items-center justify-center rounded-full bg-canvas text-rose-500 hover:bg-rose-50"
-                                >
-                                  <Trash2 className="size-3.5" />
-                                </button>
-                              </>
+                              parseISO(session.end) < now ? (
+                                <>
+                                  <SessionAction tone="done" onClick={() => void changeStatus(session, 'done')}>
+                                    Mark done
+                                  </SessionAction>
+                                  <SessionAction onClick={() => void changeStatus(session, 'cancelled')}>
+                                    Didn't happen
+                                  </SessionAction>
+                                </>
+                              ) : (
+                                <>
+                                  <SessionAction onClick={() => void changeStatus(session, 'cancelled')}>
+                                    Cancel
+                                  </SessionAction>
+                                  <SessionAction tone="danger" onClick={() => confirmDeleteSession(session)}>
+                                    Delete
+                                  </SessionAction>
+                                </>
+                              )
+                            ) : manage && session.status === 'cancelled' ? (
+                              <SessionAction onClick={() => void changeStatus(session, 'booked')}>
+                                Book again
+                              </SessionAction>
                             ) : null}
                           </div>
                         </li>
@@ -435,7 +470,6 @@ export function StaffTrainingTab({ user }: { user: UserDetail }) {
         open={scheduling !== null}
         onOpenChange={(open) => !open && setScheduling(null)}
         training={scheduling}
-        branchId={user.branchId}
       />
       <EditTrainingDialog
         open={editing !== null}

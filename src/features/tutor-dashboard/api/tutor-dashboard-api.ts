@@ -252,6 +252,9 @@ export type TutorAssignedSession = {
   programTitle: string
   classType: string
   students: string[]
+  /** Worked out from the tutor's finished classes with these students. */
+  taught: number
+  left: number
 }
 
 type TutorAssignedSessionDto = {
@@ -262,6 +265,8 @@ type TutorAssignedSessionDto = {
   program_title: string
   class_type: string
   students: string[]
+  taught?: number
+  left?: number
 }
 
 export async function fetchTutorAssignedSessions(): Promise<TutorAssignedSession[]> {
@@ -276,5 +281,7 @@ export async function fetchTutorAssignedSessions(): Promise<TutorAssignedSession
     programTitle: row.program_title ?? '',
     classType: row.class_type,
     students: row.students ?? [],
+    taught: row.taught ?? 0,
+    left: row.left ?? row.sessions,
   }))
 }

@@ -3,6 +3,13 @@ import type { TutorAllocationListItem } from '../types/tutor-allocation'
 /** Where a class is in the hand-off: approve → tutors → program assigned. */
 export type AllocationStage = 'awaiting' | 'approved' | 'tutors' | 'assigned'
 
+/** A student's latest class, as lead and student pages show it. */
+export type ClassPlacement = {
+  id: string
+  program: string
+  stage: AllocationStage
+}
+
 export function allocationStage(
   allocation: Pick<
     TutorAllocationListItem,

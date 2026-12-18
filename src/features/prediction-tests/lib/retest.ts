@@ -32,3 +32,11 @@ export function retestKindLabel(kind: string | null | undefined): string {
 export function retestProgramLabel(program: string | null | undefined): string {
   return RETEST_PROGRAM_OPTIONS.find((option) => option.value === program)?.label ?? ''
 }
+
+/** Mid and Final tests have no fee: the student's program already covers them. */
+export function isFreeRetest(kind: string | null | undefined): boolean {
+  return kind === 'MID' || kind === 'FIN'
+}
+
+export const NO_FEE_PILL_CLASS =
+  'inline-flex rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-500'

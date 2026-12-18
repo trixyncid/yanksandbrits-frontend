@@ -7,7 +7,6 @@ import { getApiErrorMessage } from '../../../shared/api/errors'
 import type { ApiErrorBody } from '../../../shared/api/types'
 import { notify } from '../../../shared/lib/notify'
 import { useResourceOptionsQuery } from '../../lookups/hooks/use-lookup-options'
-import { predictionTestQueryKeys } from '../../prediction-tests/api/prediction-test-query-keys'
 import {
   createProspectiveStudent,
   createStudentResponse,
@@ -186,6 +185,15 @@ export function useProspectiveStudentForm({
     return false
   }
 
+  // The form is long: bring the first problem into view instead of leaving it off-screen.
+  function showFirstError() {
+    requestAnimationFrame(() =>
+      document
+        .querySelector('[data-field-error]')
+        ?.scrollIntoView({ block: 'center', behavior: 'smooth' }),
+    )
+  }
+
   async function submit() {
     const isValid = validateForm(values)
     const extrasValid = mode === 'create' ? validateExtraStudents() : true
@@ -194,53 +202,37 @@ export function useProspectiveStudentForm({
       notify('error', {
         title:
           mode === 'create'
-            ? 'Unable to add prospective student'
-            : 'Unable to update prospective student',
+            ? 'Unable to add student response'
+            : 'Unable to update student response',
         description: 'Please check the highlighted fields and try again.',
       })
+      showFirstError()
       return
     }
 
     setIsSubmitting(true)
 
     try {
-      if (mode === 'create' && extraStudents.length > 0) {
-        const created = await createStudentResponse(values, extraStudents)
-        await Promise.all([
-          queryClient.invalidateQueries({ queryKey: prospectiveStudentQueryKeys.all }),
-          queryClient.invalidateQueries({ queryKey: predictionTestQueryKeys.all }),
-        ])
-        notify('success', {
-          title: 'Student response created',
-          description: `${created.map((student) => student.fullName).join(', ')} were added in one response.`,
-        })
-        void navigate({ to: '/prospective-students' })
-        return
-      }
-
       if (mode === 'create') {
-        const created = await createProspectiveStudent(values)
+        const created =
+          extraStudents.length > 0
+            ? await createStudentResponse(values, extraStudents)
+            : [await createProspectiveStudent(values)]
         await queryClient.invalidateQueries({
           queryKey: prospectiveStudentQueryKeys.all,
         })
-
-        if (values.status === 'prediction_test') {
-          await queryClient.invalidateQueries({
-            queryKey: predictionTestQueryKeys.all,
-          })
-          notify('success', {
-            title: 'Prospective student created',
-            description: `${created.fullName} was saved and a prediction test record was created.`,
-          })
-          void navigate({ to: '/prospective-students' })
-          return
-        }
-
         notify('success', {
-          title: 'Prospective student created',
-          description: `${created.fullName} has been added.`,
+          title: 'Student response added',
+          description:
+            created.length > 1
+              ? `${created.map((student) => student.fullName).join(', ')} were added in one response.`
+              : `${created[0].fullName} has been added.`,
         })
-        void navigate({ to: '/prospective-students' })
+        // Open the new lead: its next step (e.g. Add prediction test) is waiting there.
+        void navigate({
+          to: '/prospective-students/$prospectiveStudentId/edit',
+          params: { prospectiveStudentId: created[0].id },
+        })
         return
       }
 
@@ -252,22 +244,8 @@ export function useProspectiveStudentForm({
       await queryClient.invalidateQueries({
         queryKey: prospectiveStudentQueryKeys.all,
       })
-
-      if (values.status === 'prediction_test') {
-        await queryClient.invalidateQueries({
-          queryKey: predictionTestQueryKeys.all,
-        })
-        notify('success', {
-          title: 'Prospective student updated',
-          description: `${updated.fullName} was saved and a prediction test record was created.`,
-        })
-        if (onSaved) onSaved()
-        else void navigate({ to: '/prospective-students' })
-        return
-      }
-
       notify('success', {
-        title: 'Prospective student updated',
+        title: 'Student response updated',
         description: `${updated.fullName} has been saved.`,
       })
       if (onSaved) onSaved()
@@ -293,10 +271,11 @@ export function useProspectiveStudentForm({
       notify('error', {
         title:
           mode === 'create'
-            ? 'Unable to add prospective student'
-            : 'Unable to update prospective student',
+            ? 'Unable to add student response'
+            : 'Unable to update student response',
         description: getApiErrorMessage(error),
       })
+      showFirstError()
     } finally {
       setIsSubmitting(false)
     }

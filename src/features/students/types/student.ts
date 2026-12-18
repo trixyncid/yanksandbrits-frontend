@@ -1,3 +1,5 @@
+import type { ClassPlacement } from '../../tutor-allocations/lib/allocation-status'
+
 export type StudentGender = 'M' | 'F'
 export type StudentStatus = 'active' | 'inactive'
 export type StudentProgramStatus = 'ongoing' | 'completed'
@@ -82,6 +84,8 @@ export type StudentDetail = {
   branch: string
   hasAccount: boolean
   accountActive: boolean | null
+  /** Their latest class and its hand-off stage; null until placed. */
+  classPlacement: ClassPlacement | null
   createdAt: string
   updatedAt: string
   createdBy: string

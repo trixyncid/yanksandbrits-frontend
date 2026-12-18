@@ -160,6 +160,44 @@ export function mapTutorPortalSchedules(
     )
 }
 
+export type TutorClassStudent = {
+  attendanceId: string
+  fullName: string
+  pin: string
+  present: boolean
+}
+
+/** The students in one of the tutor's own classes, with who is marked present. */
+export async function fetchTutorClassStudents(
+  scheduleId: string,
+): Promise<TutorClassStudent[]> {
+  const { data } = await httpClient.get<
+    ApiSuccessEnvelope<{
+      students: {
+        attendance_id: number
+        full_name: string
+        pin: string | null
+        present: boolean
+      }[]
+    }>
+  >(tutorPortalPath(`/schedules/${scheduleId}`))
+  return (data.data.students ?? []).map((student) => ({
+    attendanceId: String(student.attendance_id),
+    fullName: student.full_name,
+    pin: student.pin ?? '',
+    present: student.present,
+  }))
+}
+
+export async function toggleTutorClassStudent(
+  attendanceId: string,
+): Promise<boolean> {
+  const { data } = await httpClient.post<
+    ApiSuccessEnvelope<{ present: boolean }>
+  >(tutorPortalPath(`/student-attendances/${attendanceId}/toggle`))
+  return data.data.present
+}
+
 export async function fetchTutorDaySchedules(
   date: string,
 ): Promise<TutorDaySession[]> {

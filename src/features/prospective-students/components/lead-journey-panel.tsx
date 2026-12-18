@@ -5,6 +5,7 @@ import {
   ClipboardCheck,
   GraduationCap,
   MessagesSquare,
+  School,
   WalletCards,
   type LucideIcon,
 } from 'lucide-react'
@@ -13,6 +14,11 @@ import type { ReactNode } from 'react'
 import { formatCurrencyAmount } from '../../../shared/lib/currency'
 import { cn } from '../../../shared/lib/cn'
 import { Can } from '../../auth/components/can'
+import {
+  ALLOCATION_STAGE_LABEL,
+  ALLOCATION_STAGE_OWNER,
+  ALLOCATION_STAGE_TONE,
+} from '../../tutor-allocations/lib/allocation-status'
 import { JOURNEY_STEPS, journeySteps, type JourneyStepState } from '../lib/lead-journey'
 import { leadNextStep } from '../lib/lead-next-step'
 import type { ProspectiveStudentListItem } from '../types/prospective-student'
@@ -93,12 +99,19 @@ function StepCard({
 }
 
 /** The lead page's spine: where this person is, and the one thing to do next. */
-export function LeadJourneyPanel({ lead }: { lead: ProspectiveStudentListItem }) {
+export function LeadJourneyPanel({
+  lead,
+  onReopen,
+}: {
+  lead: ProspectiveStudentListItem
+  onReopen?: () => void
+}) {
   const steps = journeySteps(lead)
   const next = leadNextStep(lead)
   const test = lead.journey?.predictionTest ?? null
   const payment = lead.journey?.payment ?? null
   const studentId = lead.journey?.studentId ?? null
+  const placement = lead.journey?.classPlacement ?? null
 
   return (
     <section
@@ -110,11 +123,24 @@ export function LeadJourneyPanel({ lead }: { lead: ProspectiveStudentListItem })
           <p className="text-xs font-semibold tracking-wide text-slate-500 uppercase">Next step</p>
           <p className="text-base font-semibold text-ink">{next.text}</p>
         </div>
-        <LeadNextAction lead={lead} className="h-11 px-5" />
+        <div className="flex flex-wrap items-center gap-2">
+          {next.action === 'test' ? (
+            <Can module="studentPayments" action="add">
+              <Link
+                to="/student-payments/new"
+                search={{ prospectiveStudentId: lead.id }}
+                className="px-2 text-sm font-semibold text-slate-500 underline-offset-4 hover:text-ink hover:underline"
+              >
+                Skip to payment
+              </Link>
+            </Can>
+          ) : null}
+          <LeadNextAction lead={lead} className="h-11 px-5" />
+        </div>
       </div>
 
       {steps ? (
-        <ol className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <ol className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
           <StepCard index={0} icon={MessagesSquare} state={steps[0]!}>
             <p>{lead.date ? `Consulted ${formatDay(lead.date)}` : 'Consult date not set'}</p>
             <p className="text-xs text-slate-500">
@@ -134,7 +160,7 @@ export function LeadJourneyPanel({ lead }: { lead: ProspectiveStudentListItem })
                   Open test
                   <ArrowUpRight className="size-3.5" aria-hidden />
                 </Link>
-              ) : steps[2] === 'todo' ? (
+              ) : steps[3] !== 'done' ? (
                 <Can module="predictionTests" action="add">
                   <Link
                     to="/prediction-tests/new"
@@ -151,8 +177,12 @@ export function LeadJourneyPanel({ lead }: { lead: ProspectiveStudentListItem })
               <>
                 <p className="flex flex-wrap items-center gap-1.5">
                   Fee {formatCurrencyAmount(test.amount)}
-                  <Tag tone={test.feeStatus === 'approved' ? 'green' : 'amber'}>
-                    {test.feeStatus === 'approved' ? 'Paid' : 'Awaiting Finance'}
+                  <Tag tone={test.feeStatus === 'approved' ? 'green' : test.feeStatus === 'void' ? 'slate' : 'amber'}>
+                    {test.feeStatus === 'approved'
+                      ? 'Approved'
+                      : test.feeStatus === 'void'
+                        ? 'Void'
+                        : 'Waiting for Finance'}
                   </Tag>
                 </p>
                 <p className="flex flex-wrap items-center gap-1.5">
@@ -188,7 +218,7 @@ export function LeadJourneyPanel({ lead }: { lead: ProspectiveStudentListItem })
               <>
                 <p className="flex flex-wrap items-center gap-1.5">
                   {payment.plan === 'two' ? 'Installments (2 payments)' : 'Full payment'}
-                  {payment.complete ? <Tag tone="green">Paid off</Tag> : null}
+                  {payment.complete ? <Tag tone="green">Fully paid</Tag> : null}
                 </p>
                 <p className="text-xs text-slate-500 tabular-nums">
                   {formatCurrencyAmount(payment.paid)} of {formatCurrencyAmount(payment.amountDue)} approved
@@ -203,7 +233,7 @@ export function LeadJourneyPanel({ lead }: { lead: ProspectiveStudentListItem })
                 </div>
               </>
             ) : (
-              <p>No payment plan yet. Full payment or 2 installments.</p>
+              <p>No payment plan yet. An approved test fee comes off the course fee.</p>
             )}
           </StepCard>
 
@@ -228,11 +258,61 @@ export function LeadJourneyPanel({ lead }: { lead: ProspectiveStudentListItem })
                   : 'Needs a payment plan first.'}
             </p>
           </StepCard>
+
+          <StepCard
+            index={4}
+            icon={School}
+            state={steps[4]!}
+            action={
+              placement ? (
+                <Can module="tutorAllocations" action="view">
+                  <Link
+                    to="/tutor-allocations/$allocationId/edit"
+                    params={{ allocationId: placement.id }}
+                    className={linkClass}
+                  >
+                    Open class
+                    <ArrowUpRight className="size-3.5" aria-hidden />
+                  </Link>
+                </Can>
+              ) : null
+            }
+          >
+            {placement ? (
+              <>
+                <p className="flex flex-wrap items-center gap-1.5">
+                  {placement.program}
+                  <span
+                    className={cn(
+                      'inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold',
+                      ALLOCATION_STAGE_TONE[placement.stage].pill,
+                    )}
+                  >
+                    {ALLOCATION_STAGE_LABEL[placement.stage]}
+                  </span>
+                </p>
+                <p className="text-xs text-slate-500">{ALLOCATION_STAGE_OWNER[placement.stage]}</p>
+              </>
+            ) : (
+              <p>
+                {studentId || lead.isStudent
+                  ? 'Not in a class yet.'
+                  : 'After enrolling: tutors and schedule.'}
+              </p>
+            )}
+          </StepCard>
         </ol>
       ) : (
-        <div className="flex items-center gap-3 rounded-3xl bg-canvas/70 p-4 text-sm text-slate-600">
+        <div className="flex flex-wrap items-center gap-3 rounded-3xl bg-canvas/70 p-4 text-sm text-slate-600">
           <LeadStatusPill status="cancelled" />
-          This lead was cancelled. Edit the details to reopen it.
+          <p className="min-w-0 flex-1">This student response was cancelled. Reopen it if they come back.</p>
+          {onReopen ? (
+            <Can module="prospectiveStudents" action="change">
+              <button type="button" onClick={onReopen} className={linkClass}>
+                Reopen
+              </button>
+            </Can>
+          ) : null}
         </div>
       )}
     </section>

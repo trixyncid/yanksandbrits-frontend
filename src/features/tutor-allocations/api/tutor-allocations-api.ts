@@ -124,6 +124,14 @@ type TutorAllocationDto = {
   general_english_grammar_note?: string
   computer_science_programs?: ComputerScienceProgramDto[]
   subjects?: string[]
+  progress?: {
+    section: string
+    tutor_name: string
+    program_title: string
+    sessions: number
+    taught: number
+    left: number
+  }[]
   approved: boolean
   approved_at: string | null
   approved_by_name: string
@@ -254,6 +262,14 @@ function mapAllocation(dto: TutorAllocationDto): TutorAllocationListItem {
         note: line.note ?? '',
       })),
     subjects: dto.subjects ?? [],
+    progress: (dto.progress ?? []).map((row) => ({
+      section: row.section,
+      tutorName: row.tutor_name,
+      programTitle: row.program_title,
+      sessions: row.sessions,
+      taught: row.taught,
+      left: row.left,
+    })),
     approved: Boolean(dto.approved),
     approvedAt: dto.approved_at ?? '',
     approvedBy: dto.approved_by_name ?? '',

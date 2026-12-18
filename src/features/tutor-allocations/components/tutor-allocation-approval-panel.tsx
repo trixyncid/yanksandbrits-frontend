@@ -1,22 +1,11 @@
-import { Check, CheckCircle2, Clock } from 'lucide-react'
+import { Check, Clock } from 'lucide-react'
 import { useState } from 'react'
 
 import { Button } from '../../../shared/components/ui/button'
 import { sessionsPerWeekLabel } from '../../prediction-tests/lib/schedule'
+import { allocationHasSessions } from '../lib/allocation-readiness'
 import { programLabel } from '../lib/programs'
 import type { TutorAllocationListItem } from '../types/tutor-allocation'
-
-function formatApprovedAt(value: string) {
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return ''
-  return new Intl.DateTimeFormat('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-  }).format(date)
-}
 
 function classSummary(allocation: TutorAllocationListItem) {
   const names = allocation.members
@@ -51,30 +40,6 @@ export function TutorAllocationApprovalPanel({
 }) {
   const [confirming, setConfirming] = useState(false)
   const facts = classSummary(allocation)
-
-  if (allocation.approved) {
-    const when = formatApprovedAt(allocation.approvedAt)
-    const who = allocation.approvedBy.trim()
-    const detail = who
-      ? `${who} approved this class${when ? ` on ${when}` : ''}.`
-      : when
-        ? `Approved on ${when}.`
-        : 'This class is approved.'
-
-    return (
-      <section className="animate-in fade-in slide-in-from-bottom-2 flex items-start gap-3 rounded-[1.75rem] bg-white px-5 py-4 sm:px-6">
-        <div className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
-          <CheckCircle2 className="size-5" />
-        </div>
-        <div className="min-w-0">
-          <h3 className="text-sm font-bold text-ink">Step 1 · Approved</h3>
-          <p className="mt-0.5 text-sm text-slate-500">
-            {detail} Academic leaders can see this class and assign tutors.
-          </p>
-        </div>
-      </section>
-    )
-  }
 
   if (!canApprove) {
     return (
@@ -156,6 +121,11 @@ export function TutorAllocationApprovalPanel({
               </Button>
             </div>
           </div>
+        ) : !allocationHasSessions(allocation) ? (
+          <p className="max-w-xs shrink-0 rounded-3xl bg-white p-4 text-sm text-slate-600">
+            Enter the number of sessions for at least one part below and save.
+            Then you can approve this class.
+          </p>
         ) : (
           <Button
             variant="ink"

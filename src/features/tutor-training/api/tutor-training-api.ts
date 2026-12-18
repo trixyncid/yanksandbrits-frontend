@@ -120,6 +120,63 @@ export const tutorTrainingQueryKeys = {
   timeline: (tutorId: string, range: 'upcoming' | 'past') =>
     [...tutorTrainingQueryKeys.all, 'timeline', tutorId, range] as const,
   options: (tutorId: string) => [...tutorTrainingQueryKeys.all, 'options', tutorId] as const,
+  availability: (trainingId: string, date: string, weeks: number, branchId: string) =>
+    [...tutorTrainingQueryKeys.all, 'availability', trainingId, date, weeks, branchId] as const,
+}
+
+/** Something already booked: a class or a training session. Times are Jakarta-local ISO. */
+export type TakenSlot = {
+  id: string
+  kind: 'class' | 'training'
+  label: string
+  start: string
+  end: string
+  /** yyyy-MM-dd */
+  date: string
+}
+
+export type TrainingAvailability = {
+  /** The first session's date and each repeat week after it (yyyy-MM-dd). */
+  dates: string[]
+  branchId: string
+  branches: { id: string; name: string }[]
+  classrooms: { id: string; name: string }[]
+  roomBookings: (TakenSlot & { classroomId: string })[]
+  people: { role: 'trainer' | 'trainee'; name: string; busy: TakenSlot[] }[]
+}
+
+type TakenSlotDto = { id: number; kind: 'class' | 'training'; label: string; start: string; end: string; date: string }
+
+function mapTaken(dto: TakenSlotDto): TakenSlot {
+  return { ...dto, id: String(dto.id) }
+}
+
+/** Rooms and people already booked on ``date`` and the repeat weeks after it. */
+export async function fetchTrainingAvailability(
+  trainingId: string,
+  params: { date: string; weeks: number; branchId: string },
+): Promise<TrainingAvailability> {
+  const { data } = await httpClient.get<
+    ApiSuccessEnvelope<{
+      dates: string[]
+      branch: number | null
+      branches: Array<{ id: number; name: string }>
+      classrooms: Array<{ id: number; name: string }>
+      room_bookings: Array<TakenSlotDto & { classroom: number }>
+      people: Array<{ role: 'trainer' | 'trainee'; name: string; busy: TakenSlotDto[] }>
+    }>
+  >(adminPath(`${BASE}/${trainingId}/availability`), {
+    params: { date: params.date, weeks: params.weeks, branch: params.branchId || undefined },
+  })
+  const d = data.data
+  return {
+    dates: d.dates,
+    branchId: d.branch == null ? '' : String(d.branch),
+    branches: d.branches.map((b) => ({ id: String(b.id), name: b.name })),
+    classrooms: d.classrooms.map((c) => ({ id: String(c.id), name: c.name })),
+    roomBookings: d.room_bookings.map((b) => ({ ...mapTaken(b), classroomId: String(b.classroom) })),
+    people: d.people.map((p) => ({ role: p.role, name: p.name, busy: p.busy.map(mapTaken) })),
+  }
 }
 
 export async function fetchTutorTrainings(tutorId: string): Promise<TutorTraining[]> {

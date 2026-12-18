@@ -72,10 +72,16 @@ type ClassScheduleDetailDto = {
   start_time: string
   end_time: string
   status: string
+  students?: {
+    attendance_id: number
+    full_name: string
+    pin: string | null
+    present: boolean
+  }[]
 }
 
 const STATUS_LABEL: Record<ScheduleStatusUi, string> = {
-  ongoing: 'ONGOING',
+  ongoing: 'BOOKED',
   finished: 'FINISHED',
   cancelled: 'CANCELLED',
 }
@@ -228,9 +234,41 @@ function mapScheduleDetail(dto: ClassScheduleDetailDto): ScheduleDetail {
     startTime: dto.start_time,
     endTime: dto.end_time,
     status: mapScheduleStatusFromApi(dto.status),
+    students: (dto.students ?? []).map((student) => ({
+      attendanceId: String(student.attendance_id),
+      fullName: student.full_name,
+      pin: student.pin ?? '',
+      present: student.present,
+    })),
   }
 }
 
+/** Flips one student between present and absent; resolves to the new value. */
+export async function toggleStudentAttendance(
+  attendanceId: string,
+): Promise<boolean> {
+  const { data } = await httpClient.post<
+    ApiSuccessEnvelope<{ status: boolean }>
+  >(adminPath(`/student-attendances/${attendanceId}/toggle`))
+  return data.data.status
+}
+
+/** Classes that have ended but are still marked ongoing (not paid yet). */
+export async function fetchOverdueSessions(): Promise<{
+  count: number
+  sessions: DayScheduleRow[]
+}> {
+  const { data } = await httpClient.get<
+    ApiSuccessEnvelope<{ count: number; sessions: DayScheduleRow[] }>
+  >(adminPath('/class-schedules/overdue'))
+  return data.data
+}
+
+export async function markClassFinished(id: string): Promise<void> {
+  await httpClient.patch(adminPath(`/class-schedules/${id}`), {
+    status: mapScheduleStatusToApi('finished'),
+  })
+}
 function toWritePayload(values: ScheduleFormValues) {
   return {
     program: Number(values.programId),

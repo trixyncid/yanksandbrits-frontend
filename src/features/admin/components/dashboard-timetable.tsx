@@ -62,7 +62,7 @@ export function DashboardTimetable({
           <div className="flex flex-wrap gap-1.5 text-[11px] font-semibold">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-2.5 py-1 text-brand-700">
               <span className="size-2 rounded-full bg-brand-500" />
-              Ongoing
+              Booked
             </span>
             <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-emerald-700">
               <span className="size-2 rounded-full bg-emerald-500" />

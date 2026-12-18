@@ -22,6 +22,8 @@ type UseTutorAllocationFormOptions = {
   mode: 'create' | 'edit'
   allocationId?: string
   initialValues?: TutorAllocationFormValues
+  /** Opened from a student's page: go back there after saving or cancelling. */
+  returnToStudentId?: string
   /**
    * After an edit saves. `stay` keeps the page open instead of going back to
    * the list; `notified` means the caller already showed a success message.
@@ -35,6 +37,7 @@ export function useTutorAllocationForm({
   mode,
   allocationId,
   initialValues = emptyTutorAllocationFormValues,
+  returnToStudentId,
   onUpdated,
 }: UseTutorAllocationFormOptions) {
   const navigate = useNavigate()
@@ -73,19 +76,24 @@ export function useTutorAllocationForm({
     if (!validateForm(values)) {
       notify('error', {
         title:
-          mode === 'create'
-            ? 'Unable to add tutor allocation'
-            : 'Unable to update tutor allocation',
+          mode === 'create' ? 'Unable to add class' : 'Unable to save class',
         description: 'Please check the highlighted fields and try again.',
       })
+      // The form is long: bring the first problem into view.
+      requestAnimationFrame(() =>
+        document
+          .querySelector('[data-field-error]')
+          ?.scrollIntoView({ block: 'center', behavior: 'smooth' }),
+      )
       return
     }
 
     setIsSubmitting(true)
     try {
       let outcome: { stay?: boolean; notified?: boolean } | void = undefined
+      let createdId = ''
       if (mode === 'create') {
-        await createTutorAllocation(values)
+        createdId = (await createTutorAllocation(values)).id
       } else {
         const updated = await updateTutorAllocation(allocationId ?? '', values)
         outcome = onUpdated?.(updated)
@@ -96,24 +104,27 @@ export function useTutorAllocationForm({
       invalidateNavBadges()
       if (!outcome?.notified) {
         notify('success', {
-          title:
-            mode === 'create'
-              ? 'Tutor allocation created'
-              : 'Tutor allocation updated',
+          title: mode === 'create' ? 'Class added' : 'Class saved',
           description:
             mode === 'create'
-              ? 'The class will be reviewed and approved before tutors are assigned.'
-              : 'The class has been saved.',
+              ? 'A branch manager approves it next, then tutors are chosen.'
+              : 'Your changes have been saved.',
         })
       }
       if (outcome?.stay) return
-      void navigate({ to: '/tutor-allocations' })
+      // A new class opens on its own page, so its three steps are in view.
+      if (createdId && !returnToStudentId) {
+        void navigate({
+          to: '/tutor-allocations/$allocationId/edit',
+          params: { allocationId: createdId },
+        })
+        return
+      }
+      goBack()
     } catch (error) {
       notify('error', {
         title:
-          mode === 'create'
-            ? 'Unable to add tutor allocation'
-            : 'Unable to update tutor allocation',
+          mode === 'create' ? 'Unable to add class' : 'Unable to save class',
         description: getApiErrorMessage(error),
       })
     } finally {
@@ -121,8 +132,19 @@ export function useTutorAllocationForm({
     }
   }
 
-  function cancel() {
+  function goBack() {
+    if (returnToStudentId) {
+      void navigate({
+        to: '/students/$studentId',
+        params: { studentId: returnToStudentId },
+      })
+      return
+    }
     void navigate({ to: '/tutor-allocations' })
+  }
+
+  function cancel() {
+    goBack()
   }
 
   return {

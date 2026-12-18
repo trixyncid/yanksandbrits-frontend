@@ -52,6 +52,7 @@ import {
   useIsRestrictedMarketing,
   useIsTutorReviewer,
   useLocksPaymentStatus,
+  useModulePermissions,
 } from '../../auth/hooks/use-permissions'
 import { hasAuthRole } from '../../auth/types/auth'
 import { useBranchesQuery } from '../../branches/hooks/use-branches-query'
@@ -62,6 +63,7 @@ import {
   RETEST_KIND_OPTIONS,
   RETEST_PROGRAM_COURSE,
   RETEST_PROGRAM_OPTIONS,
+  isFreeRetest,
   retestKindLabel,
   retestProgramLabel,
   type RetestProgram,
@@ -228,10 +230,11 @@ function PartHeading({ title, description }: { title: string; description: strin
 }
 
 function SummaryRow({ label, children }: { label: string; children: ReactNode }) {
+  // min-w-0: a grid row otherwise grows to its longest value and spills out of the card.
   return (
-    <div className="flex items-center justify-between gap-3 rounded-2xl bg-canvas px-3.5 py-2.5">
-      <dt className="text-xs text-slate-500">{label}</dt>
-      <dd className="min-w-0 truncate text-right text-sm font-semibold text-ink">
+    <div className="flex min-w-0 items-center justify-between gap-3 rounded-2xl bg-canvas px-3.5 py-2.5">
+      <dt className="shrink-0 text-xs text-slate-500">{label}</dt>
+      <dd className="min-w-0 text-right text-sm font-semibold break-words text-ink">
         {children}
       </dd>
     </div>
@@ -418,6 +421,8 @@ export function PredictionTestForm({
   // A CRO only picks the General English test tutor; the rest is read-only.
   const isCroOnly = useIsCroOnly()
   const hidePayment = isProgramReviewer || isCroOnly
+  // Mid and Final tests are covered by the program the student already paid for.
+  const freeTest = isFreeRetest(values.retestKind)
   const stagedPreviewUrls = useObjectUrls(values.paymentProofFiles)
 
   const selectedStudentCourse = useMemo(() => {
@@ -579,6 +584,9 @@ export function PredictionTestForm({
     }
   }
 
+  const { canChange } = useModulePermissions('predictionTests')
+  const readOnly = mode === 'edit' && !canChange
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     await onSubmit(selectedStudentCourse)
@@ -607,7 +615,7 @@ export function PredictionTestForm({
     values.description.trim().length > 0 &&
     (scoresReadOnly || isAcademicLeader)
 
-  const paymentSection = hidePayment ? null : (
+  const paymentSection = hidePayment || freeTest ? null : (
         <FormSectionCard
           icon={CircleDollarSign}
           title="Fee and proof"
@@ -853,7 +861,9 @@ export function PredictionTestForm({
         : isAssignedPredictionTutor
           ? 'Speaking and writing save together.'
           : 'Scores on this prediction test are read only.'
-      : 'Scores and payment save together.'
+      : freeTest
+        ? 'Scores save here. Mid and Final tests have no fee.'
+        : 'Scores and payment save together.'
     : 'Select a student to continue.'
 
   const summaryName =
@@ -901,7 +911,9 @@ export function PredictionTestForm({
             {values.writtenTestScore.trim() || '—'}
           </SummaryRow>
         ) : null}
-        {hidePayment ? null : (
+        {hidePayment ? null : freeTest ? (
+          <SummaryRow label="Fee">No fee</SummaryRow>
+        ) : (
           <>
             <SummaryRow label="Amount">
               {amountValue > 0 ? formatCurrencyAmount(amountValue) : '—'}
@@ -1137,17 +1149,27 @@ export function PredictionTestForm({
     <>
       <PartHeading
         title="Test fee"
-        description="Recorded when the test is booked. Finance approves it."
+        description="Recorded when the test is booked. Once Finance approves it, it comes off the course payment."
       />
       {paymentSection}
     </>
+  ) : freeTest && !hidePayment ? (
+    <div className="rounded-3xl bg-white px-5 py-4 text-sm text-slate-600">
+      <p className="font-semibold text-ink">No fee</p>
+      <p className="mt-0.5">
+        {retestKindLabel(values.retestKind)}s are covered by the student&apos;s program, so there is
+        nothing to pay or for Finance to approve.
+      </p>
+    </div>
   ) : null
 
   // Booking and Finance start with the fee; everyone else comes to score.
   const feeFirst = mode === 'create' || hasAuthRole(authUser, 'finance')
 
   return (
-    <form className="space-y-3" onSubmit={handleSubmit} noValidate>
+    <form onSubmit={handleSubmit} noValidate>
+      {/* View-only users see everything but cannot change or save it. */}
+      <fieldset disabled={readOnly} className="m-0 min-w-0 space-y-3 border-0 p-0">
       {isCroOnly ? (
         <p className="flex items-start gap-2 rounded-[1.75rem] bg-brand-50 px-5 py-4 text-sm text-brand-900">
           <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
@@ -1202,6 +1224,23 @@ export function PredictionTestForm({
                 />
               </Field>
               <Field
+                label="Program"
+                htmlFor="retestProgram"
+                error={errors.retestProgram}
+                required
+                hint="The score fields follow this program's test."
+              >
+                <SegmentedChoice
+                  id="retestProgram"
+                  label="Program"
+                  columns={4}
+                  value={values.retestProgram}
+                  disabled={isProgramReviewer || isCroOnly}
+                  options={RETEST_PROGRAM_OPTIONS}
+                  onChange={handleRetestProgramChange}
+                />
+              </Field>
+              <Field
                 label="Test"
                 htmlFor="retestKind"
                 error={errors.retestKind}
@@ -1210,35 +1249,41 @@ export function PredictionTestForm({
                 <SegmentedChoice
                   id="retestKind"
                   label="Test"
+                  columns={3}
                   value={values.retestKind}
                   disabled={isProgramReviewer || isCroOnly}
                   options={RETEST_KIND_OPTIONS}
-                  onChange={(next) => onChange('retestKind', next)}
+                  onChange={(next) => {
+                    onChange('retestKind', next)
+                    if (next === 'MID' || next === 'FIN') {
+                      // No fee: fill the hidden fee fields so validation doesn't wait on them.
+                      onChange('amount', '0')
+                      onChange('paymentDate', '')
+                      onChange('status', 'approved')
+                      onChange('paymentProofFiles', [])
+                    } else if (freeTest) {
+                      // Back to a paid Pre Test: the fee needs entering again.
+                      onChange('amount', '')
+                      onChange('status', 'pending')
+                    }
+                  }}
                 />
               </Field>
-              <Field
-                label="Program"
-                htmlFor="retestProgram"
-                error={errors.retestProgram}
-                required
-              >
-                <Select
-                  id="retestProgram"
-                  containerClassName="w-full sm:w-full"
-                  value={values.retestProgram}
-                  disabled={isProgramReviewer || isCroOnly}
-                  onChange={(event) =>
-                    handleRetestProgramChange(event.target.value as '' | RetestProgram)
-                  }
-                >
-                  <option value="">Select program...</option>
-                  {RETEST_PROGRAM_OPTIONS.map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </Select>
-              </Field>
+              {selectedEnrolledStudent ? (
+                <div className="flex flex-wrap items-center gap-2 rounded-2xl bg-brand-50 px-3.5 py-3">
+                  <span className="text-sm font-semibold text-ink">
+                    {selectedEnrolledStudent.fullName}
+                  </span>
+                  <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-semibold text-brand-700">
+                    {[retestKindLabel(values.retestKind), retestProgramLabel(values.retestProgram)]
+                      .filter(Boolean)
+                      .join(' · ') || 'Pick a program and test'}
+                  </span>
+                  {selectedEnrolledStudent.grn ? (
+                    <span className="text-xs text-slate-500">GRN {selectedEnrolledStudent.grn}</span>
+                  ) : null}
+                </div>
+              ) : null}
             </>
           ) : (
           <Field
@@ -1298,15 +1343,24 @@ export function PredictionTestForm({
         <div className="space-y-3 lg:sticky lg:top-4">{summaryCard}</div>
       </div>
 
-      <FormSaveBar
-        mode={mode}
-        isSubmitting={isSubmitting}
-        onCancel={onCancel}
-        onDelete={mode === 'edit' && onDelete && !paymentLocked ? onDelete : undefined}
-        deleteLabel="Delete prediction test"
-        submitLabel={mode === 'create' ? 'Create prediction test' : 'Save changes'}
-        hint={saveHint}
-      />
+      </fieldset>
+      {readOnly ? (
+        <p className="mt-3 rounded-2xl bg-canvas px-4 py-3 text-sm text-slate-600">
+          You can view this prediction test, but not change it.
+        </p>
+      ) : (
+        <div className="mt-3">
+          <FormSaveBar
+            mode={mode}
+            isSubmitting={isSubmitting}
+            onCancel={onCancel}
+            onDelete={mode === 'edit' && onDelete && !paymentLocked ? onDelete : undefined}
+            deleteLabel="Delete prediction test"
+            submitLabel={mode === 'create' ? 'Create prediction test' : 'Save changes'}
+            hint={saveHint}
+          />
+        </div>
+      )}
     </form>
   )
 }

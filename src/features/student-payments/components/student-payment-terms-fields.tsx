@@ -31,6 +31,8 @@ import { deleteStudentPaymentTerm } from '../api/student-payments-api'
 import {
   emptyTermFormValues,
   installmentExceedsRemaining,
+  isUnpaidTerm,
+  shiftIsoDate,
   splitCurrencyAmount,
   summarizeFormCollection,
   termStatusLabel,
@@ -107,7 +109,7 @@ function formatFileSize(bytes: number) {
 }
 
 function splitHint(total: number, parts: number) {
-  if (parts === 2) return 'One payment now. Amounts can differ.'
+  if (parts === 2) return 'One now, one later. Amounts can differ.'
   const amounts = splitCurrencyAmount(total, parts)
   if (amounts.length === 0) return 'Amount due is zero'
   const first = amounts[0] ?? 0
@@ -211,15 +213,38 @@ export function StudentPaymentTermsFields({
     )
   }
 
-  function addSecondPayment() {
-    if (planChoice !== 2 || terms.length !== 1) return
+  // Voided payments stay on record but no longer count toward the plan.
+  const liveTerms = terms.filter((term) => term.status !== 'void')
+  const missingPayments = Math.max(0, (planChoice ?? 1) - liveTerms.length)
+
+  /** The second payment of a plan, or the replacement for a voided one, for what is left. */
+  function addMissingPayment() {
+    if (missingPayments === 0) return
+    const left = Math.max(0, unallocatedPlanAmount(plannedAmount, terms))
     const key = onAdd({
-      amount: '',
+      amount: left > 0 ? String(left) : '',
       status: 'pending',
       branchId: defaultBranchId,
+      // A later payment starts as "not paid yet", due in a month.
+      dueDate: liveTerms.length > 0 ? shiftIsoDate(todayIsoDate(), 1) : '',
     })
     if (typeof key === 'string') setOpenKey(key)
     setPendingSplit(null)
+  }
+
+  /** In a 2-payment plan the second amount follows the first until someone sets it. */
+  function changeTerm(key: string, patch: Partial<StudentPaymentTermFormValues>) {
+    onChange(key, patch)
+    if (patch.amount === undefined || liveTerms.length !== 2) return
+    const edited = liveTerms.find((term) => term.key === key)
+    const other = liveTerms.find((term) => term.key !== key)
+    if (!edited || !other || other.status !== 'pending' || isApprovedLocked(other)) return
+    const before = Math.max(0, planned - parseCurrencyValue(edited.amount))
+    const otherAmount = parseCurrencyValue(other.amount)
+    if (other.amount === '' || otherAmount === before) {
+      const rest = Math.max(0, planned - parseCurrencyValue(patch.amount))
+      onChange(other.key, { amount: rest > 0 ? String(rest) : '' })
+    }
   }
 
   function applySplit(parts: number) {
@@ -231,6 +256,16 @@ export function StudentPaymentTermsFields({
         amount: parts === 1 ? String(planned) : '',
         paymentDate: start,
       },
+      // Both payments are on the plan from the start; the second is not paid yet.
+      ...(parts === 2
+        ? [
+            {
+              ...emptyTermFormValues('pending', defaultBranchId),
+              paymentDate: start,
+              dueDate: shiftIsoDate(start, 1),
+            },
+          ]
+        : []),
     ]
     onReplace(next)
     onInstallmentPlanChange?.(parts === 1 ? 'full' : 'two')
@@ -502,7 +537,7 @@ export function StudentPaymentTermsFields({
                 setOpenKey((current) => (current === term.key ? null : term.key))
               }
               onToggleSelected={() => toggleTermSelected(term.key)}
-              onChange={(patch) => onChange(term.key, patch)}
+              onChange={(patch) => changeTerm(term.key, patch)}
               onDelete={() => handleDeleteTerm(term, index)}
             />
           ))}
@@ -511,15 +546,19 @@ export function StudentPaymentTermsFields({
 
       {terms.length > 0 ? (
         <div className="flex flex-wrap items-center gap-2">
-          {planChoice === 2 && terms.length === 1 ? (
+          {missingPayments > 0 && !planLocked ? (
             <Button
               type="button"
               variant="soft"
               size="sm"
-              onClick={addSecondPayment}
+              onClick={addMissingPayment}
             >
               <Plus className="size-3.5" />
-              Add second payment
+              {terms.length > liveTerms.length
+                ? 'Add replacement payment'
+                : liveTerms.length === 0
+                  ? 'Add payment'
+                  : 'Add second payment'}
             </Button>
           ) : null}
           {!lockStatus && terms.length > 1 ? (
@@ -613,6 +652,7 @@ function InstallmentCard({
   )
   const proofCount =
     (saved?.attachments.length ?? 0) + (term.proofFiles?.length ?? 0)
+  const unpaid = isUnpaidTerm(term)
 
   return (
     <li
@@ -663,8 +703,8 @@ function InstallmentCard({
                 {term.amount ? formatCurrencyAmount(amountValue) : 'Amount not set'}
               </span>
               {!open ? (
-                <StatusPill tone={pillToneFor(termStatusTone(term.status))}>
-                  {termStatusLabel(term.status)}
+                <StatusPill tone={pillToneFor(termStatusTone(term.status, term.dueDate))}>
+                  {termStatusLabel(term.status, term.dueDate)}
                 </StatusPill>
               ) : null}
               {!term.id ? (
@@ -679,7 +719,9 @@ function InstallmentCard({
               ) : null}
             </span>
             <span className="mt-0.5 block truncate text-xs text-slate-500">
-              {formatDisplayDate(term.paymentDate)}
+              {unpaid
+                ? `Due ${formatDisplayDate(term.dueDate)}`
+                : formatDisplayDate(term.paymentDate)}
               {branchLabel ? ` · ${branchLabel}` : ''}
               {proofCount > 0
                 ? ` · ${proofCount} proof${proofCount === 1 ? '' : 's'}`
@@ -723,6 +765,48 @@ function InstallmentCard({
 
       {open ? (
         <div className="space-y-4 border-t border-slate-100 px-3 py-4 sm:px-5">
+          {term.status === 'pending' && !readOnly ? (
+            <div className="space-y-1.5">
+              <div
+                role="radiogroup"
+                aria-label="Has the student paid this?"
+                className="grid h-11 grid-cols-2 gap-1 rounded-full bg-canvas p-1"
+              >
+                {[
+                  { paid: true, label: 'Paid already' },
+                  { paid: false, label: 'Not paid yet' },
+                ].map((option) => {
+                  const active = option.paid === !unpaid
+                  return (
+                    <button
+                      key={option.label}
+                      type="button"
+                      role="radio"
+                      aria-checked={active}
+                      onClick={() =>
+                        onChange(
+                          option.paid
+                            ? { dueDate: '', paymentDate: todayIsoDate() }
+                            : { dueDate: term.dueDate || shiftIsoDate(todayIsoDate(), 1) },
+                        )
+                      }
+                      className={cn(
+                        'rounded-full px-2 text-sm font-semibold transition',
+                        active ? 'bg-ink text-white shadow-sm' : 'text-slate-500 hover:bg-white/70 hover:text-ink',
+                      )}
+                    >
+                      {option.label}
+                    </button>
+                  )
+                })}
+              </div>
+              <p className="text-xs text-slate-500">
+                {unpaid
+                  ? 'Finance is not asked to approve this until you mark it as paid.'
+                  : 'Finance will check this payment and approve it.'}
+              </p>
+            </div>
+          ) : null}
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <div className="flex items-center justify-between gap-2">
@@ -759,12 +843,19 @@ function InstallmentCard({
               )}
             </div>
             <div className="space-y-2">
-              <Label>Payment date</Label>
+              <Label>{unpaid ? 'Due date' : 'Payment date'}</Label>
               <DatePicker
-                value={parseDateValue(term.paymentDate)}
-                onChange={(date) => onChange({ paymentDate: toDateString(date) })}
-                placeholder="Pick payment date"
-                title="Payment date"
+                value={parseDateValue(unpaid ? term.dueDate : term.paymentDate)}
+                onChange={(date) =>
+                  onChange(
+                    unpaid
+                      ? // Clearing the date would silently mark it as paid.
+                        { dueDate: toDateString(date) || term.dueDate }
+                      : { paymentDate: toDateString(date) },
+                  )
+                }
+                placeholder={unpaid ? 'Pick due date' : 'Pick payment date'}
+                title={unpaid ? 'Due date' : 'Payment date'}
                 className="h-11 w-full justify-start rounded-full px-4 font-medium"
                 align="start"
                 disabled={readOnly}
@@ -803,7 +894,8 @@ function InstallmentCard({
               </p>
               <StatusPicker
                 value={term.status}
-                disabled={lockStatus || readOnly}
+                // Nothing for Finance to decide until the student has paid.
+                disabled={lockStatus || readOnly || unpaid}
                 labelledBy={`installment-status-${term.key}`}
                 onChange={(status) => onChange({ status })}
               />
@@ -834,6 +926,7 @@ function InstallmentCard({
             <FieldError message={errors?.description} />
           </div>
 
+          {unpaid ? null : (
           <ProofEditor
             termKey={term.key}
             status={term.status}
@@ -850,6 +943,7 @@ function InstallmentCard({
               })
             }
           />
+          )}
         </div>
       ) : null}
     </li>
@@ -1043,7 +1137,7 @@ export function PaymentCollectionSummary({
     courseFee <= 0
       ? 'Enter a course fee to see whether the schedule covers what is owed.'
       : summary.planned <= 0
-        ? 'Discount and pretest credit cover the course fee. Nothing is left to collect.'
+        ? 'The discount and test fee credit cover the course fee. Nothing is left to collect.'
         : overScheduled > 0
           ? `This schedule is ${formatCurrencyAmount(overScheduled)} over the amount due.`
           : unscheduled > 0

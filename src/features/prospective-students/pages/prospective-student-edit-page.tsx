@@ -18,6 +18,7 @@ import { useModulePermissions } from '../../auth/hooks/use-permissions'
 import {
   deleteProspectiveStudent,
   prospectiveStudentToFormValues,
+  setProspectiveStudentStatus,
 } from '../api/prospective-students-api'
 import { prospectiveStudentQueryKeys } from '../api/prospective-student-query-keys'
 import { ResponseStudentsPanel } from '../components/extra-students'
@@ -138,8 +139,8 @@ function ProspectiveStudentEditForm({
   function handleDelete() {
     requestDeleteConfirm({
       title: `Delete ${fullName}?`,
-      description: `This permanently removes the lead for ${fullName}, including their contact and consult details. This cannot be undone.`,
-      confirmLabel: 'Delete lead',
+      description: `This permanently removes the student response for ${fullName}, including their contact and consult details. This cannot be undone.`,
+      confirmLabel: 'Delete student response',
       onConfirm: () => {
         void deleteProspectiveStudent(prospectiveStudentId)
           .then(async () => {
@@ -147,20 +148,38 @@ function ProspectiveStudentEditForm({
               queryKey: prospectiveStudentQueryKeys.all,
             })
             notify('success', {
-              title: 'Lead deleted',
+              title: 'Student response deleted',
               description: `${fullName} has been removed.`,
             })
             void navigate({ to: '/prospective-students' })
           })
           .catch((error) => {
             notify('error', {
-              title: 'Unable to delete lead',
+              title: 'Unable to delete student response',
               description: getApiErrorMessage(error),
             })
           })
       },
     })
   }
+
+  function setStatus(next: 'consult' | 'prediction_test' | 'cancelled', done: string) {
+    void setProspectiveStudentStatus(prospectiveStudentId, next)
+      .then(async () => {
+        await queryClient.invalidateQueries({ queryKey: prospectiveStudentQueryKeys.all })
+        notify('success', { title: done, description: fullName })
+      })
+      .catch((error) => {
+        notify('error', { title: 'Unable to update student response', description: getApiErrorMessage(error) })
+      })
+  }
+
+  const isOpen = status === 'consult' || status === 'prediction_test'
+  // No confirm step: nothing is deleted and Reopen undoes it.
+  const handleCancelLead = () => setStatus('cancelled', 'Marked as cancelled. You can reopen it any time.')
+  // Back to where they were: Prediction Test if a test exists, else Consult.
+  const handleReopen = () =>
+    setStatus(lead.journey?.predictionTest ? 'prediction_test' : 'consult', 'Student response reopened')
 
   const responsePanel = (
     <ResponseStudentsPanel
@@ -203,8 +222,15 @@ function ProspectiveStudentEditForm({
           />
         ) : (
           <>
-            <LeadJourneyPanel lead={lead} />
-            <LeadDetailsCard lead={lead} onEdit={() => setEditing(true)} />
+            <LeadJourneyPanel
+              lead={lead}
+              onReopen={status === 'cancelled' && !lead.isStudent ? handleReopen : undefined}
+            />
+            <LeadDetailsCard
+              lead={lead}
+              onEdit={() => setEditing(true)}
+              onCancelLead={isOpen && !lead.isStudent ? handleCancelLead : undefined}
+            />
             {responsePanel}
           </>
         )}

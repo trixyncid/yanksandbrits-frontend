@@ -30,13 +30,13 @@ export default function StudentPaymentCreatePage() {
     mode: 'create',
     initialValues,
     returnToStudentId: prefilledStudentId,
-    returnToProspectiveStudents: Boolean(prefilledProspectiveStudentId),
+    returnToLeadId: prefilledProspectiveStudentId,
   })
 
   const back = prefilledStudentId
     ? { to: `/students/${prefilledStudentId}`, label: 'Student detail' }
     : prefilledProspectiveStudentId
-      ? { to: '/prospective-students', label: 'Prospective students' }
+      ? { to: `/prospective-students/${prefilledProspectiveStudentId}/edit`, label: 'Student response' }
       : { to: '/student-payments', label: 'Student payments' }
 
   return (
