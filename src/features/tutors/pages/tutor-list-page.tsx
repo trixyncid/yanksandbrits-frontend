@@ -15,6 +15,7 @@ import {
 } from '../../../shared/components/page'
 import { useSessionState } from '../../../shared/hooks/use-session-state'
 import { AdminShell } from '../../admin/components/admin-shell'
+import { ExcelImportExport } from '../../admin/components/excel-import-export'
 import { Can } from '../../auth/components/can'
 import { tutorListColumns } from '../components/tutor-list-columns'
 import {
@@ -223,6 +224,15 @@ export default function TutorListPage() {
                 hasActiveFilters ? 'No tutors match these filters' : 'No tutors yet'
               }
               toolbarFilters={listFilters}
+              toolbarActions={
+                <ExcelImportExport
+                  resource="users"
+                  module="users"
+                  exportOnly
+                  exportParams={{ is_tutor: true }}
+                  fileName="tutors"
+                />
+              }
             />
           </div>
         ) : null}

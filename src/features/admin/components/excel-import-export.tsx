@@ -16,10 +16,22 @@ type Props = {
   /** API list path and query-key root, e.g. 'occupations' → /admin/occupations/export. */
   resource: string
   module: PermissionModuleKey
+  /** Show only the export button, for lists that cannot be imported. */
+  exportOnly?: boolean
+  /** Narrow the export, e.g. { is_tutor: true } for tutors out of users. */
+  exportParams?: Record<string, string | boolean>
+  /** Downloaded file name without the extension; defaults to the resource. */
+  fileName?: string
 }
 
 /** Export the list to .xlsx, or import an edited file back (rows with an id update, rows without create). */
-export function ExcelImportExport({ resource, module }: Props) {
+export function ExcelImportExport({
+  resource,
+  module,
+  exportOnly,
+  exportParams,
+  fileName = resource,
+}: Props) {
   const queryClient = useQueryClient()
   const fileInput = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState<'export' | 'import' | null>(null)
@@ -29,9 +41,10 @@ export function ExcelImportExport({ resource, module }: Props) {
     try {
       const { data } = await httpClient.get<Blob>(adminPath(`/${resource}/export`), {
         responseType: 'blob',
+        params: exportParams,
         timeout: 60000,
       })
-      await downloadBlob(data, `${resource}.xlsx`)
+      await downloadBlob(data, `${fileName}.xlsx`)
     } catch (error) {
       notify('error', { title: 'Unable to export', description: getApiErrorMessage(error) })
     } finally {
@@ -79,31 +92,33 @@ export function ExcelImportExport({ resource, module }: Props) {
         <FileDown className="size-4" />
         {busy === 'export' ? 'Exporting…' : 'Export Excel'}
       </Button>
-      <Can module={module} action="add">
-        <Can module={module} action="change">
-          <Button
-            variant="secondary"
-            size="sm"
-            disabled={busy !== null}
-            onClick={() => fileInput.current?.click()}
-          >
-            <FileUp className="size-4" />
-            {busy === 'import' ? 'Importing…' : 'Import Excel'}
-          </Button>
-          <input
-            ref={fileInput}
-            type="file"
-            accept=".xlsx"
-            className="hidden"
-            aria-label="Choose Excel file to import"
-            onChange={(event) => {
-              const file = event.target.files?.[0]
-              event.target.value = ''
-              if (file) void handleImport(file)
-            }}
-          />
+      {exportOnly ? null : (
+        <Can module={module} action="add">
+          <Can module={module} action="change">
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={busy !== null}
+              onClick={() => fileInput.current?.click()}
+            >
+              <FileUp className="size-4" />
+              {busy === 'import' ? 'Importing…' : 'Import Excel'}
+            </Button>
+            <input
+              ref={fileInput}
+              type="file"
+              accept=".xlsx"
+              className="hidden"
+              aria-label="Choose Excel file to import"
+              onChange={(event) => {
+                const file = event.target.files?.[0]
+                event.target.value = ''
+                if (file) void handleImport(file)
+              }}
+            />
+          </Can>
         </Can>
-      </Can>
+      )}
     </>
   )
 }

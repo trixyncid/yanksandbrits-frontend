@@ -16,6 +16,7 @@ import {
 } from '../../../shared/components/page'
 import { useSessionState } from '../../../shared/hooks/use-session-state'
 import { AdminShell } from '../../admin/components/admin-shell'
+import { ExcelImportExport } from '../../admin/components/excel-import-export'
 import { Can } from '../../auth/components/can'
 import { useIsRestrictedMarketing } from '../../auth/hooks/use-permissions'
 import { useMarketingOptionsQuery } from '../../users/hooks/use-user-options'
@@ -242,6 +243,9 @@ export default function StudentListPage() {
                   : 'No students yet'
               }
               toolbarFilters={listFilters}
+              toolbarActions={
+                <ExcelImportExport resource="students" module="students" exportOnly />
+              }
             />
           </div>
         ) : null}
