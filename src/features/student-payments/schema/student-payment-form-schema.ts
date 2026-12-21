@@ -41,12 +41,17 @@ export function createStudentPaymentFormSchema(
   allowEnrolledProspect = false,
   /** Total of the plan's saved payments: an older plan that never added up stays editable until its payments change. */
   savedScheduled: number | null = null,
+  /** New plans name their course; older plans without one stay editable. */
+  programRequired = true,
 ) {
   return z
     .object({
       studentId: z.string(),
       prospectiveStudentId: z.string(),
       title: z.string().trim().min(2, 'Title is required.'),
+      program: z
+        .string()
+        .min(programRequired ? 1 : 0, 'Select the program this plan pays for.'),
       fullAmount: amountSchema,
       discountAmount: discountSchema,
       installmentPlan: z.enum(['full', 'two', '']),

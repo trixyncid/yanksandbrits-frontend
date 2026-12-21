@@ -504,6 +504,7 @@ type EligibleStudentDto = {
   mobile_phone: string
   grn: string
   prospective_student_id: number | null
+  has_payment?: boolean
   prediction_test_id: number | null
   course: string | null
   listening: string | null
@@ -525,6 +526,8 @@ function mapEligibleStudent(dto: EligibleStudentDto): EligibleAllocationStudent 
       dto.prospective_student_id == null
         ? null
         : String(dto.prospective_student_id),
+    // An older server sends nothing; it does not check payments either.
+    hasPayment: dto.has_payment ?? true,
     predictionTestId:
       dto.prediction_test_id == null ? null : String(dto.prediction_test_id),
     course: dto.course,

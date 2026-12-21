@@ -55,6 +55,7 @@ type StudentPaymentDto = {
   prospective_student?: number | null
   prospective_student_name?: string | null
   title: string | null
+  program?: string
   full_amount: number
   discount_amount?: number
   amount_due?: number
@@ -127,6 +128,7 @@ function mapPayment(
     studentPin: student?.pin ?? '',
     studentName: displayName,
     title: dto.title ?? '',
+    program: dto.program ?? '',
     fullAmount: dto.full_amount ?? 0,
     discountAmount: dto.discount_amount ?? 0,
     paidAmount: dto.paid_amount ?? 0,
@@ -183,6 +185,7 @@ function toWritePayload(
 ) {
   const payload: Record<string, unknown> = {
     title: values.title.trim(),
+    program: values.program,
     full_amount: parseCurrencyValue(values.fullAmount),
     discount_amount: parseCurrencyValue(values.discountAmount),
     ...(values.installmentPlan
@@ -428,6 +431,7 @@ export function studentPaymentToFormValues(
     studentId: payment.studentId ?? '',
     prospectiveStudentId: payment.prospectiveStudentId ?? '',
     title: payment.title,
+    program: payment.program,
     fullAmount: String(payment.fullAmount || ''),
     discountAmount: String(payment.discountAmount || ''),
     installmentPlan: payment.installmentPlan,
@@ -453,6 +457,7 @@ export function createEmptyStudentPaymentFormValues(): StudentPaymentFormValues 
     studentId: '',
     prospectiveStudentId: '',
     title: '',
+    program: '',
     fullAmount: '',
     discountAmount: '',
     installmentPlan: '',

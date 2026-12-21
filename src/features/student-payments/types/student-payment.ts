@@ -29,6 +29,8 @@ export type StudentPaymentListItem = {
   studentPin: string
   studentName: string
   title: string
+  /** Course code this plan pays for; '' on plans made before the field existed. */
+  program: string
   fullAmount: number
   discountAmount: number
   paidAmount: number
@@ -87,6 +89,7 @@ export type StudentPaymentFormValues = {
   studentId: string
   prospectiveStudentId: string
   title: string
+  program: string
   fullAmount: string
   discountAmount: string
   installmentPlan: 'full' | 'two' | ''
@@ -108,6 +111,7 @@ export type StudentPaymentFormErrors = {
   studentId?: string
   prospectiveStudentId?: string
   title?: string
+  program?: string
   fullAmount?: string
   discountAmount?: string
   recordedById?: string

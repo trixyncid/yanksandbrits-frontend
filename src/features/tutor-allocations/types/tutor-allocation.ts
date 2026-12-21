@@ -137,6 +137,8 @@ export type EligibleAllocationStudent = {
   mobilePhone: string
   grn: string
   prospectiveStudentId: string | null
+  /** Finance approved a payment for this course that no other class used. */
+  hasPayment: boolean
   predictionTestId: string | null
   course: string | null
   listening: string | null
