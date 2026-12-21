@@ -420,13 +420,17 @@ export function TutorAllocationForm({
 
   const studentOptions = useMemo(
     () =>
-      students.map((student) => ({
-        value: student.id,
-        label: student.pin
-          ? `${student.pin} | ${student.fullName}`
-          : student.fullName,
-        keywords: `${student.pin} ${student.fullName} ${student.mobilePhone}`,
-      })),
+      // Students who have paid come first; the rest cannot be saved into a class.
+      [...students]
+        .sort((a, b) => Number(b.hasPayment) - Number(a.hasPayment))
+        .map((student) => ({
+          value: student.id,
+          label:
+            (student.pin
+              ? `${student.pin} | ${student.fullName}`
+              : student.fullName) + (student.hasPayment ? '' : ' · No payment'),
+          keywords: `${student.pin} ${student.fullName} ${student.mobilePhone}`,
+        })),
     [students],
   )
 
@@ -710,6 +714,13 @@ export function TutorAllocationForm({
                   values.program ? 'No enrolled students' : 'Select a course first'
                 }
               />
+              {seat.student && !seat.student.hasPayment ? (
+                <p className="rounded-2xl bg-amber-50 px-3.5 py-2.5 text-sm text-amber-900">
+                  {seat.student.fullName} has no approved payment for this
+                  program, so this class cannot be saved. Record a payment plan
+                  for the program and have Finance approve a payment first.
+                </p>
+              ) : null}
               {seat.studentId && !showComputerScience ? (
                 <StudentScorePanel
                   name={seat.student?.fullName ?? seat.saved?.studentName ?? 'Student'}

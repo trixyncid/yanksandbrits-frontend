@@ -159,6 +159,7 @@ export function useStudentPaymentForm({
       scheduleCapRef.current,
       allowEnrolledProspectRef.current,
       savedScheduledRef.current,
+      mode === 'create',
     ).safeParse(nextValues)
 
     if (result.success) {
@@ -219,6 +220,7 @@ export function useStudentPaymentForm({
         (root === 'studentId' ||
           root === 'prospectiveStudentId' ||
           root === 'title' ||
+          root === 'program' ||
           root === 'fullAmount' ||
           root === 'discountAmount' ||
           root === 'terms')

@@ -37,6 +37,7 @@ import type { StudentListItem } from '../../students/types/student'
 import { useLinkedPredictionTestQuery } from '../hooks/use-linked-prediction-test-query'
 import { planAmountDue } from '../lib/payment-display'
 import { cn } from '../../../shared/lib/cn'
+import { TUTOR_ALLOCATION_PROGRAM_OPTIONS } from '../../tutor-allocations/lib/programs'
 import { DuskPanel } from './payment-ui'
 import type {
   CreditTestOption,
@@ -435,6 +436,29 @@ export function StudentPaymentForm({
                   placeholder="Course Fee - SAT Intensive"
                   disabled={feeLocked}
                 />
+              </Field>
+
+              <Field
+                label="Program"
+                htmlFor="program"
+                error={errors.program}
+                required={mode === 'create'}
+                hint="A class can only be opened for this program once Finance approves a payment."
+              >
+                <Select
+                  id="program"
+                  containerClassName="w-full sm:w-full"
+                  value={values.program}
+                  disabled={feeLocked}
+                  onChange={(event) => onChange('program', event.target.value)}
+                >
+                  <option value="">Select program...</option>
+                  {TUTOR_ALLOCATION_PROGRAM_OPTIONS.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </Select>
               </Field>
 
               <Field
