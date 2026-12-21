@@ -4,6 +4,9 @@ import type { ApiSuccessEnvelope } from '../../../shared/api/types'
 
 export type TrainingSessionStatus = 'booked' | 'done' | 'cancelled'
 
+/** Hours for display: 2, 1.5, never 1.5000001. */
+export const hours = (value: number) => String(Number(value.toFixed(2)))
+
 /** One entry on a tutor's timeline: training they take, or a class they teach. */
 export type TrainingTimelineSession = {
   id: string
@@ -26,6 +29,7 @@ export type TutorTraining = {
   leaderName: string
   programId: string
   programTitle: string
+  /** These three are hours, like a student's program: a 2-hour session counts as 2. */
   plannedSessions: number
   doneSessions: number
   bookedSessions: number

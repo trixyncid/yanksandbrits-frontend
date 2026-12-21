@@ -22,6 +22,7 @@ import { useAuthUser } from '../../auth/hooks/use-permissions'
 import { hasAuthRole } from '../../auth/types/auth'
 import type { UserDetail } from '../../users/api/users-api'
 import {
+  hours,
   deleteTrainingSession,
   fetchTrainingOptions,
   fetchTrainingTimeline,
@@ -162,11 +163,13 @@ export function StaffTrainingTab({ user }: { user: UserDetail }) {
   }
 
   function confirmRemoveTraining(training: TutorTraining) {
+    // Pay is per session, so this counts sessions, not hours.
+    const finished = training.sessions.filter((session) => session.status === 'done').length
     requestDeleteConfirm({
       title: `Remove ${training.programTitle}?`,
       description:
-        training.doneSessions > 0
-          ? `The training and all its sessions are removed. Its ${training.doneSessions} finished session${training.doneSessions === 1 ? ' is' : 's are'} taken out of ${training.leaderName}’s training pay, including periods already in bookkeeping.`
+        finished > 0
+          ? `The training and all its sessions are removed. Its ${finished} finished session${finished === 1 ? ' is' : 's are'} taken out of ${training.leaderName}’s training pay, including periods already in bookkeeping.`
           : 'The training and its booked sessions are removed.',
       onConfirm: () => {
         void removeTraining(training.id)
@@ -256,9 +259,9 @@ export function StaffTrainingTab({ user }: { user: UserDetail }) {
                   <div className="mt-3">
                     <div className="flex items-center justify-between text-xs">
                       <span className="font-semibold text-ink tabular-nums">
-                        {training.doneSessions} of {training.plannedSessions} sessions done
+                        {hours(training.doneSessions)} of {hours(training.plannedSessions)} hours done
                       </span>
-                      <span className="text-slate-500">{left > 0 ? `${left} to book` : 'All booked'}</span>
+                      <span className="text-slate-500">{left > 0 ? `${hours(left)} to book` : 'All booked'}</span>
                     </div>
                     <div
                       className="mt-1.5 h-2 overflow-hidden rounded-full bg-violet-100"

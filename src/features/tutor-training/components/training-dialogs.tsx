@@ -25,6 +25,7 @@ import { AdminWeekCalendar } from '../../full-schedule/components/admin-week-cal
 import { hourToTimeString, toScheduleDateTime } from '../../schedules/api/schedules-api'
 import type { WeekScheduleEvent } from '../../schedules/lib/map-week-schedule-events'
 import {
+  hours,
   assignTraining,
   fetchTrainingAvailability,
   scheduleTrainingSessions,
@@ -177,7 +178,7 @@ export function AssignTrainingDialog({
                 ))}
               </Select>
             </FormRow>
-            <FormRow label="Planned sessions" htmlFor="training-planned">
+            <FormRow label="Planned hours" htmlFor="training-planned">
               <Input
                 id="training-planned"
                 type="number"
@@ -256,7 +257,13 @@ export function ScheduleSessionsDialog({
 
   const left = training ? Math.max(training.plannedSessions - training.bookedSessions, 0) : 0
   const weekCount = Number(weeks) || 0
-  const weeksValid = weekCount >= 1 && weekCount <= Math.min(12, left)
+  // Training is planned in hours, so a longer session leaves room for fewer weeks.
+  const hoursEach =
+    startTime && endTime && endTime > startTime
+      ? (toMinutes(endTime) - toMinutes(startTime)) / 60
+      : 1
+  const fits = Math.floor((left + 1e-6) / hoursEach)
+  const weeksValid = weekCount >= 1 && weekCount <= Math.min(12, fits)
   const dateKey = day ? format(day, 'yyyy-MM-dd') : ''
   const queryWeeks = weeksValid ? weekCount : 1
   const availabilityQuery = useQuery({
@@ -408,8 +415,8 @@ export function ScheduleSessionsDialog({
           <DialogHeader>
             <DialogTitle>Book training sessions</DialogTitle>
             <DialogDescription>
-              {training.programTitle} with {training.leaderName} · {left} of {training.plannedSessions}{' '}
-              planned sessions left to book. Drag across a free slot in a room to pick it.
+              {training.programTitle} with {training.leaderName} · {hours(left)} of {hours(training.plannedSessions)}{' '}
+              planned hours left to book. Drag across a free slot in a room to pick it.
             </DialogDescription>
           </DialogHeader>
 
@@ -430,13 +437,13 @@ export function ScheduleSessionsDialog({
             <FormRow
               label="Weeks"
               htmlFor="training-weeks"
-              error={weekCount > left ? `Only ${left} left.` : undefined}
+              error={weekCount > fits ? `Only ${hours(left)} hours left.` : undefined}
             >
               <Input
                 id="training-weeks"
                 type="number"
                 min={1}
-                max={Math.min(12, Math.max(left, 1))}
+                max={Math.min(12, Math.max(fits, 1))}
                 value={weeks}
                 onChange={(event) => setWeeks(event.target.value)}
               />
@@ -651,18 +658,18 @@ export function EditTrainingDialog({
           </DialogHeader>
           <div className="mt-5 space-y-4">
             <FormRow
-              label="Planned sessions"
+              label="Planned hours"
               htmlFor="edit-training-planned"
               error={
                 planned && plannedCount < training.bookedSessions
-                  ? `At least ${training.bookedSessions}: sessions already booked or done.`
+                  ? `At least ${hours(training.bookedSessions)}: hours already booked or done.`
                   : undefined
               }
             >
               <Input
                 id="edit-training-planned"
                 type="number"
-                min={Math.max(training.bookedSessions, 1)}
+                min={Math.max(Math.ceil(training.bookedSessions), 1)}
                 max={200}
                 value={planned}
                 onChange={(event) => setPlanned(event.target.value)}
