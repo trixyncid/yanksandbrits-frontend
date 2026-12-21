@@ -45,7 +45,11 @@ import { cn } from '../../../shared/lib/cn'
 import { notify } from '../../../shared/lib/notify'
 import { toTitleCase } from '../../../shared/lib/to-title-case'
 import { Can } from '../../auth/components/can'
-import { useIsRestrictedMarketing } from '../../auth/hooks/use-permissions'
+import {
+  useCanEditApprovedPayment,
+  useIsRestrictedMarketing,
+  useLocksPaymentStatus,
+} from '../../auth/hooks/use-permissions'
 import { useBranchesQuery } from '../../branches/hooks/use-branches-query'
 import {
   createInstitution,
@@ -305,6 +309,13 @@ export function StudentForm({
     [institutionsQuery.data],
   )
   const isRestrictedMarketing = useIsRestrictedMarketing()
+  // Only Finance and admins switch a student on without an approved payment (backend rule).
+  const canEditApprovedPayment = useCanEditApprovedPayment()
+  const locksPaymentStatus = useLocksPaymentStatus()
+  const canForceActive = canEditApprovedPayment && !locksPaymentStatus
+  // The form mounts once the student is loaded, so this is the saved status.
+  const [savedActive] = useState(values.status === 'active')
+  const lockActivation = !canForceActive && !savedActive
   // New students take name, GRN, counsellor, and branch from the prospect.
   const lockFromProspect = mode === 'create'
   const lockCounsellor = isRestrictedMarketing || lockFromProspect
@@ -989,8 +1000,7 @@ export function StudentForm({
                     Starts inactive
                   </p>
                   <p className="mt-0.5 text-xs text-slate-500">
-                    Becomes active once a payment installment is approved. You
-                    can change it later from their profile.
+                    Becomes active once Finance approves a payment installment.
                   </p>
                 </div>
               ) : (
@@ -1000,10 +1010,15 @@ export function StudentForm({
                   onChange={(next) =>
                     onChange('status', next ? 'active' : 'inactive')
                   }
+                  disabled={lockActivation}
                   description={
                     values.status === 'active'
                       ? 'Student can be scheduled and added to groups.'
-                      : 'Inactive until an approved payment activates them, or you turn Active on.'
+                      : lockActivation
+                        ? 'Becomes active once Finance approves a payment.'
+                        : canForceActive
+                          ? 'Inactive until an approved payment activates them, or you turn Active on.'
+                          : 'Turning Active back on needs an approved payment.'
                   }
                   error={errors.status}
                 />
