@@ -21,6 +21,7 @@ import {
 } from '../../../shared/components/page'
 import { useSessionState } from '../../../shared/hooks/use-session-state'
 import { AdminShell } from '../../admin/components/admin-shell'
+import { ExcelImportExport } from '../../admin/components/excel-import-export'
 import { Can } from '../../auth/components/can'
 import {
   useCanEditApprovedPayment,
@@ -311,6 +312,13 @@ export default function PredictionTestListPage() {
               getRowId={(row) => row.id}
               selectionToolbar={(ctx) => <PredictionTestBulkStatusBar {...ctx} />}
               toolbarFilters={listFilters}
+              toolbarActions={
+                <ExcelImportExport
+                  resource="prediction-tests"
+                  module="predictionTests"
+                  exportOnly
+                />
+              }
             />
           </div>
         ) : null}
