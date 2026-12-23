@@ -51,7 +51,7 @@ import {
 import { studentGroupQueryKeys } from '../../student-groups/api/student-group-query-keys'
 import { useProgramsQuery } from '../../programs/hooks/use-programs-query'
 import { useEligibleStudentsQuery } from '../hooks/use-tutor-allocations-query'
-import type { StaffUserOption } from '../../users/api/users-api'
+import { type StaffUserOption, staffTypeLabel } from '../../users/api/users-api'
 import { useTutorOptionsQuery } from '../../users/hooks/use-user-options'
 import { skillSessionSlots } from '../lib/session-layout'
 import {
@@ -884,20 +884,20 @@ export function TutorAllocationForm({
                               }
                               placeholder={
                                 !showAdditional
-                                  ? 'Select IT tutor...'
+                                  ? 'Select AI & Robotics tutor...'
                                   : !line.programId
                                     ? 'Choose a program first'
                                     : lineSubject(line.programId)
-                                      ? `Select ${lineSubject(line.programId)} tutor...`
+                                      ? `Select ${staffTypeLabel(lineSubject(line.programId))} tutor...`
                                       : 'Select tutor...'
                               }
                               emptyMessage={
                                 !showAdditional
-                                  ? 'No IT tutors found'
+                                  ? 'No AI & Robotics tutors found'
                                   : !line.programId
                                     ? 'Choose a program first'
                                     : lineSubject(line.programId)
-                                      ? `No ${lineSubject(line.programId)} tutors found`
+                                      ? `No ${staffTypeLabel(lineSubject(line.programId))} tutors found`
                                       : 'No tutors found'
                               }
                               onChange={(next) =>

@@ -98,7 +98,8 @@ export type UserFormErrors = Partial<Record<keyof UserFormValues, string>>
 export const STAFF_TYPE_OPTIONS = [
   { value: 'English', label: 'English', description: 'English program' },
   { value: 'Mandarin', label: 'Mandarin', description: 'Mandarin program' },
-  { value: 'IT', label: 'IT', description: 'Technology' },
+  // Stored as 'IT'; the course is now called AI & Robotics.
+  { value: 'IT', label: 'AI & Robotics', description: 'Technology' },
   { value: 'Accounting', label: 'Accounting', description: 'Finance' },
 ] as const
 
@@ -133,6 +134,11 @@ export function parseStaffTypes(value: unknown): StaffTypeCode[] {
   return STAFF_TYPE_OPTIONS.map((option) => option.value).filter((code) =>
     seen.includes(code),
   )
+}
+
+/** How a tutor subject code is shown, e.g. 'IT' as AI & Robotics. */
+export function staffTypeLabel(code: string) {
+  return STAFF_TYPE_OPTIONS.find((option) => option.value === code)?.label ?? code
 }
 
 export function employmentTypeLabel(value: string | null | undefined) {

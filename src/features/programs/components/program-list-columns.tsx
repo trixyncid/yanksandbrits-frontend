@@ -3,6 +3,7 @@ import type { ColumnDef } from '@tanstack/react-table'
 import { DataTableColumnHeader } from '../../../shared/components/data-table'
 import { cn } from '../../../shared/lib/cn'
 import { programAudienceLabel, type ProgramListItem } from '../types/program'
+import { staffTypeLabel } from '../../users/api/users-api'
 import { ProgramActionsCell } from './program-actions-cell'
 
 function formatDateTime(value: string) {
@@ -60,7 +61,7 @@ export const programListColumns: ColumnDef<ProgramListItem>[] = [
       <div className="text-center">
         {row.original.subject ? (
           <span className="inline-flex rounded-full bg-canvas px-2.5 py-1 text-xs font-semibold text-ink">
-            {row.original.subject}
+            {staffTypeLabel(row.original.subject)}
           </span>
         ) : (
           <span className="text-xs text-slate-400">-</span>

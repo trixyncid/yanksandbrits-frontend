@@ -1007,7 +1007,7 @@ export function PredictionTestForm({
               <p className="text-sm text-slate-600">
                 {isNoneCourse(selectedStudentCourse)
                   ? 'This student has no prediction test, so there are no scores to record.'
-                  : 'Computer Science / IT Placement Test does not use language skill scores.'}
+                  : 'AI & Robotics Placement Test does not use language skill scores.'}
               </p>
             ) : (
               <>

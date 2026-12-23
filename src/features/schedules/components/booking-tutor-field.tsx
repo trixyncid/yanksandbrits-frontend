@@ -19,6 +19,7 @@ import {
 import { Textarea } from '../../../shared/components/ui/textarea'
 import { notify } from '../../../shared/lib/notify'
 import { useInvalidateNavBadges } from '../../admin/hooks/use-nav-badges-query'
+import { staffTypeLabel } from '../../users/api/users-api'
 import {
   createTutorSwitchRequest,
   decideTutorSwitchRequest,
@@ -200,12 +201,12 @@ export function BookingTutorField({
             locked
               ? 'Choose an allocated tutor'
               : options.subject
-                ? `Choose a ${options.subject} tutor`
+                ? `Choose a ${staffTypeLabel(options.subject)} tutor`
                 : 'Choose a tutor'
           }
           searchPlaceholder="Search tutors..."
           emptyMessage={
-            options.subject ? `No ${options.subject} tutors found` : 'No tutors found'
+            options.subject ? `No ${staffTypeLabel(options.subject)} tutors found` : 'No tutors found'
           }
         />
       )}
@@ -214,11 +215,11 @@ export function BookingTutorField({
         <p className="flex items-center gap-1.5 text-xs text-emerald-700">
           <Unlock className="size-3.5" />
           Tutor switch approved: pick any
-          {options.subject ? ` ${options.subject}` : ''} tutor for this student and program.
+          {options.subject ? ` ${staffTypeLabel(options.subject)}` : ''} tutor for this student and program.
         </p>
       ) : options.unlocked && !locked ? (
         <p className="text-xs text-slate-500">
-          You can book any{options.subject ? ` ${options.subject}` : ''} tutor.{' '}
+          You can book any{options.subject ? ` ${staffTypeLabel(options.subject)}` : ''} tutor.{' '}
           {allocated.length
             ? `Allocated: ${allocated.map((item) => item.tutorName).join(', ')}.`
             : 'No tutor is allocated yet.'}

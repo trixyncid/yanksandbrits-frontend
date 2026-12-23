@@ -13,7 +13,7 @@ import {
 import { PageBackdrop, isDarkTheme } from '../../../shared/components/page'
 import { Button } from '../../../shared/components/ui/button'
 import { cn } from '../../../shared/lib/cn'
-import { getUserInitials, type UserDetail } from '../api/users-api'
+import { getUserInitials, staffTypeLabel, type UserDetail } from '../api/users-api'
 import type { StaffEntityConfig } from '../lib/staff-entity-config'
 import { STAFF_ENTITY_THEME } from '../lib/staff-entity-theme'
 import { staffEditPath, staffPositionLabel } from './staff-detail-utils'
@@ -111,7 +111,7 @@ export function StaffHeader({ user, entity, onDelete }: StaffHeaderProps) {
                             : 'bg-brand-100 text-brand-800',
                         )}
                       >
-                        {subject}
+                        {staffTypeLabel(subject)}
                       </span>
                     ))
                   : null}

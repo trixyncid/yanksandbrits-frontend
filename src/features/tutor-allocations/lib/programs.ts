@@ -33,7 +33,7 @@ export const TUTOR_ALLOCATION_PROGRAM_OPTIONS: {
   { value: 'HSK_5', label: 'HSK 5' },
   { value: 'HSK_6', label: 'HSK 6' },
   { value: 'GEN', label: 'General English' },
-  { value: 'CS_IT', label: 'Computer Science / IT' },
+  { value: 'CS_IT', label: 'AI & Robotics' },
   { value: 'ADD', label: 'Additional Program' },
 ]
 
