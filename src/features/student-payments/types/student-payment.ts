@@ -59,6 +59,10 @@ export type StudentPaymentListItem = {
   /** Education counsellor or branch manager who brought in this payment. */
   recordedById: string | null
   recordedByName: string
+  /** What is still owed after discount, pretest credit and approved payments. */
+  amountDue: number
+  /** The class opened on this plan, once there is one. */
+  allocationId: string | null
 }
 
 export type StudentPaymentTermFormValues = {

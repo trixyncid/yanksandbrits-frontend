@@ -299,7 +299,10 @@ function programToApi(value: string) {
   return value.trim() ? Number(value) : null
 }
 
-function toWritePayload(values: TutorAllocationFormValues) {
+/** The payment plan a class is opened from: its student is seated on that plan. */
+export type AllocationSourcePayment = { id: string; studentId: string; program: string }
+
+function toWritePayload(values: TutorAllocationFormValues, fromPayment?: AllocationSourcePayment) {
   const seats = values.classType === 'private' ? 1 : Number(values.groupSize)
   return {
     class_type: values.classType,
@@ -308,6 +311,12 @@ function toWritePayload(values: TutorAllocationFormValues) {
     members: values.studentIds.slice(0, seats).map((studentId, index) => ({
       student: Number(studentId),
       position: index + 1,
+      // Only while the form still matches the plan; otherwise the server picks a paid plan.
+      ...(fromPayment &&
+      studentId === fromPayment.studentId &&
+      values.program === fromPayment.program
+        ? { payment: Number(fromPayment.id) }
+        : {}),
     })),
     sessions_per_week: values.sessionsPerWeek || null,
     availability: values.availability,
@@ -380,10 +389,13 @@ export async function fetchTutorAllocation(
   return mapAllocation(data.data)
 }
 
-export async function createTutorAllocation(values: TutorAllocationFormValues) {
+export async function createTutorAllocation(
+  values: TutorAllocationFormValues,
+  fromPayment?: AllocationSourcePayment,
+) {
   const { data } = await httpClient.post<ApiSuccessEnvelope<TutorAllocationDto>>(
     adminPath('/tutor-allocations'),
-    toWritePayload(values),
+    toWritePayload(values, fromPayment),
   )
   return mapAllocation(data.data)
 }

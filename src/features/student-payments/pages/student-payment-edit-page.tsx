@@ -23,6 +23,9 @@ import {
   studentPaymentToFormValues,
 } from '../api/student-payments-api'
 import { studentPaymentQueryKeys } from '../api/student-payment-query-keys'
+import { InvoiceButton } from '../components/invoice-button'
+import { PaymentClassStep } from '../components/payment-class-step'
+import { programLabel } from '../../tutor-allocations/lib/programs'
 import { StudentPaymentForm } from '../components/student-payment-form'
 import { useStudentPaymentForm } from '../hooks/use-student-payment-form'
 import { useStudentPaymentQuery } from '../hooks/use-student-payment-query'
@@ -185,13 +188,29 @@ function StudentPaymentEditForm({
                   {payment.studentPin}
                 </span>
               ) : null}
+              <span
+                className={
+                  payment.program
+                    ? 'inline-flex items-center rounded-full bg-white/15 px-3 py-1.5 text-xs font-semibold text-white'
+                    : 'inline-flex items-center rounded-full bg-amber-300/25 px-3 py-1.5 text-xs font-semibold text-amber-100'
+                }
+              >
+                {payment.program ? programLabel(payment.program) : 'No program'}
+              </span>
               <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1.5 text-xs font-semibold text-white">
                 {plan === 'two' ? '2 payments' : 'Pay in full'}
               </span>
+              <InvoiceButton
+                paymentId={payment.id}
+                personName={payment.studentName}
+                variant="pill"
+              />
               <PersonLink payment={payment} label={personLabel} />
             </>
           }
         />
+
+        <PaymentClassStep payment={payment} />
 
         <StudentPaymentForm
           mode="edit"

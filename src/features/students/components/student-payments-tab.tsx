@@ -21,6 +21,8 @@ import { requestDeleteConfirm } from '../../../shared/lib/delete-confirm-store'
 import { notify } from '../../../shared/lib/notify'
 import { deleteStudentPayment } from '../../student-payments/api/student-payments-api'
 import { studentPaymentQueryKeys } from '../../student-payments/api/student-payment-query-keys'
+import { InvoiceButton } from '../../student-payments/components/invoice-button'
+import { ProgramTag } from '../../student-payments/components/payment-ui'
 import { PaymentProgress } from '../../student-payments/components/student-payment-terms-fields'
 import { useStudentPaymentsQuery } from '../../student-payments/hooks/use-student-payments-query'
 import {
@@ -236,6 +238,7 @@ export function StudentPaymentsTab({ student }: StudentPaymentsTabProps) {
                       <h4 className="text-base font-bold tracking-tight text-ink">
                         {payment.title || 'Payment'}
                       </h4>
+                      <ProgramTag program={payment.program} />
                       <DataTableBadge tone={planStatusTone(payment.status)}>
                         {planStatusLabel(payment.status)}
                       </DataTableBadge>
@@ -291,6 +294,7 @@ export function StudentPaymentsTab({ student }: StudentPaymentsTabProps) {
                     >
                       <Pencil className="size-3.5" />
                     </button>
+                    <InvoiceButton paymentId={payment.id} personName={student.fullName} />
                     <button
                       type="button"
                       aria-label={`Delete ${payment.title || 'payment'}`}
