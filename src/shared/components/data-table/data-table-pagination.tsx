@@ -76,7 +76,7 @@ export function DataTablePagination<TData>({
           <Button
             variant="secondary"
             size="sm"
-            className="px-2"
+            className="min-w-9 px-2"
             onClick={() => table.setPageIndex(0)}
             disabled={!table.getCanPreviousPage()}
             aria-label="First page"
@@ -86,7 +86,7 @@ export function DataTablePagination<TData>({
           <Button
             variant="secondary"
             size="sm"
-            className="px-2"
+            className="min-w-9 px-2"
             onClick={() => table.previousPage()}
             disabled={!table.getCanPreviousPage()}
             aria-label="Previous page"
@@ -122,7 +122,7 @@ export function DataTablePagination<TData>({
           <Button
             variant="secondary"
             size="sm"
-            className="px-2"
+            className="min-w-9 px-2"
             onClick={() => table.nextPage()}
             disabled={!table.getCanNextPage()}
             aria-label="Next page"
@@ -132,7 +132,7 @@ export function DataTablePagination<TData>({
           <Button
             variant="secondary"
             size="sm"
-            className="px-2"
+            className="min-w-9 px-2"
             onClick={() => table.setPageIndex(pageCount - 1)}
             disabled={!table.getCanNextPage()}
             aria-label="Last page"

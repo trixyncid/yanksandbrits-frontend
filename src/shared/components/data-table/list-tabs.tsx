@@ -30,7 +30,7 @@ export function ListTabs({
             aria-selected={selected}
             onClick={() => onChange(tab.value)}
             className={cn(
-              'inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm font-semibold whitespace-nowrap transition',
+              'inline-flex h-10 shrink-0 sm:h-8 items-center gap-1.5 rounded-full px-3 text-sm font-semibold whitespace-nowrap transition',
               selected ? 'bg-ink text-white shadow-sm' : 'text-slate-500 hover:bg-white hover:text-ink',
             )}
           >

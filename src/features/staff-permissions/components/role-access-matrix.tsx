@@ -146,7 +146,7 @@ export function RoleAccessMatrix({
                 aria-checked={scope === option.id}
                 onClick={() => setScope(option.id)}
                 className={cn(
-                  'h-8 rounded-full px-3.5 text-xs font-semibold transition',
+                  'h-10 rounded-full px-3.5 text-xs sm:h-8 font-semibold transition',
                   scope === option.id
                     ? 'bg-white text-ink shadow-sm'
                     : 'text-slate-500 hover:text-ink',
@@ -164,7 +164,7 @@ export function RoleAccessMatrix({
             type="button"
             disabled={selected.size === 0}
             onClick={() => onChange(new Set())}
-            className="inline-flex h-8 items-center gap-1.5 rounded-full bg-canvas px-3 text-xs font-semibold text-slate-600 transition hover:bg-rose-500 hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
+            className="inline-flex h-10 items-center gap-1.5 rounded-full bg-canvas px-3 text-xs sm:h-8 font-semibold text-slate-600 transition hover:bg-rose-500 hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
           >
             <X className="size-3.5" />
             Remove all access
@@ -322,7 +322,7 @@ function PageRow({
                   title={option.hint}
                   onClick={() => setLevel(option.level)}
                   className={cn(
-                    'h-7 shrink-0 rounded-full px-2.5 text-xs font-semibold transition sm:px-3',
+                    'h-9 shrink-0 rounded-full px-2.5 text-xs sm:h-7 font-semibold transition sm:px-3',
                     isActive
                       ? option.level === 'hidden'
                         ? 'bg-slate-500 text-white'

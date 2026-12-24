@@ -51,7 +51,7 @@ export function DeleteConfirmDialog() {
             Keep it
           </Button>
           <Button
-            className="bg-rose-600 text-white shadow-lg shadow-rose-600/25 hover:bg-rose-500"
+            className="bg-rose-600 px-3 whitespace-nowrap text-white shadow-lg shadow-rose-600/25 hover:bg-rose-500"
             onClick={confirm}
           >
             <Trash2 className="size-4" />

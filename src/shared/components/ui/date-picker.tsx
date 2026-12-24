@@ -76,7 +76,7 @@ export function DatePicker({
       </PopoverTrigger>
       <PopoverContent
         align={align}
-        className="w-auto overflow-hidden rounded-2xl border-brand-200 p-0 shadow-lg shadow-brand-500/10"
+        className="w-auto overflow-x-hidden rounded-2xl border-brand-200 p-0 shadow-lg shadow-brand-500/10"
       >
         <div className="border-b border-brand-100 bg-[linear-gradient(135deg,#DCE2F6_0%,#FFFFFF_70%)] px-4 py-3">
           <p className="text-xs font-semibold tracking-[0.14em] text-brand-500/60 uppercase">
