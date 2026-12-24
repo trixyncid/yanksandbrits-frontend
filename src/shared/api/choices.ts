@@ -215,12 +215,7 @@ export const PREDICTION_PROGRAM_CODES = [
   'IEL_B',
   'TOE_G',
   'TOE_R',
-  'HSK_1',
-  'HSK_2',
-  'HSK_3',
-  'HSK_4',
-  'HSK_5',
-  'HSK_6',
+  'HSK',
   'GEN_A1',
   'GEN_A2',
   'GEN_B1',
@@ -254,18 +249,10 @@ export const TOEFL_PROGRAM_OPTIONS: {
 ]
 
 export const HSK_PROGRAM_OPTIONS: {
-  value: Extract<
-    PredictionProgramCode,
-    'HSK_1' | 'HSK_2' | 'HSK_3' | 'HSK_4' | 'HSK_5' | 'HSK_6'
-  >
+  value: Extract<PredictionProgramCode, 'HSK'>
   label: string
 }[] = [
-  { value: 'HSK_1', label: 'HSK 1' },
-  { value: 'HSK_2', label: 'HSK 2' },
-  { value: 'HSK_3', label: 'HSK 3' },
-  { value: 'HSK_4', label: 'HSK 4' },
-  { value: 'HSK_5', label: 'HSK 5' },
-  { value: 'HSK_6', label: 'HSK 6' },
+  { value: 'HSK', label: 'HSK' },
 ]
 
 export const GENERAL_ENGLISH_PROGRAM_OPTIONS: {
