@@ -173,7 +173,7 @@ export function AdminWeekToolbar({
 
       <PopoverContent
         align="start"
-        className="w-auto overflow-hidden rounded-3xl border-transparent p-0 shadow-lg shadow-ink/15"
+        className="w-auto overflow-x-hidden rounded-3xl border-transparent p-0 shadow-lg shadow-ink/15"
       >
         <div className="bg-brand-50 px-4 py-3">
           <p className="text-[11px] font-bold tracking-[0.14em] text-brand-700 uppercase">
