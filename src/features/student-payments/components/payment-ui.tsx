@@ -5,6 +5,7 @@ import {
   type PagePattern,
 } from '../../../shared/components/page'
 import { cn } from '../../../shared/lib/cn'
+import { programLabel } from '../../tutor-allocations/lib/programs'
 import type { PillTone } from '../lib/payment-ui'
 import type { StudentPaymentListItem } from '../types/student-payment'
 
@@ -17,6 +18,21 @@ const PILL_TONES: Record<PillTone, { pill: string; dot: string }> = {
 }
 
 /** Soft status pill with a leading dot. */
+/** The course a plan pays for; amber when it was never set (that plan cannot open a class). */
+export function ProgramTag({ program, className }: { program: string; className?: string }) {
+  return (
+    <span
+      className={cn(
+        'inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[11px] font-semibold',
+        program ? 'bg-brand-50 text-brand-700' : 'bg-amber-50 text-amber-700',
+        className,
+      )}
+    >
+      {program ? programLabel(program) : 'No program'}
+    </span>
+  )
+}
+
 export function StatusPill({
   tone,
   children,

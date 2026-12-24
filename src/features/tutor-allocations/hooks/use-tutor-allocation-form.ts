@@ -6,6 +6,7 @@ import { getApiErrorMessage } from '../../../shared/api/errors'
 import { notify } from '../../../shared/lib/notify'
 import { useInvalidateNavBadges } from '../../admin/hooks/use-nav-badges-query'
 import {
+  type AllocationSourcePayment,
   createTutorAllocation,
   emptyTutorAllocationFormValues,
   updateTutorAllocation,
@@ -24,6 +25,8 @@ type UseTutorAllocationFormOptions = {
   initialValues?: TutorAllocationFormValues
   /** Opened from a student's page: go back there after saving or cancelling. */
   returnToStudentId?: string
+  /** Opened from a payment plan: the student is seated on that plan. */
+  fromPayment?: AllocationSourcePayment
   /**
    * After an edit saves. `stay` keeps the page open instead of going back to
    * the list; `notified` means the caller already showed a success message.
@@ -38,6 +41,7 @@ export function useTutorAllocationForm({
   allocationId,
   initialValues = emptyTutorAllocationFormValues,
   returnToStudentId,
+  fromPayment,
   onUpdated,
 }: UseTutorAllocationFormOptions) {
   const navigate = useNavigate()
@@ -93,7 +97,7 @@ export function useTutorAllocationForm({
       let outcome: { stay?: boolean; notified?: boolean } | void = undefined
       let createdId = ''
       if (mode === 'create') {
-        createdId = (await createTutorAllocation(values)).id
+        createdId = (await createTutorAllocation(values, fromPayment)).id
       } else {
         const updated = await updateTutorAllocation(allocationId ?? '', values)
         outcome = onUpdated?.(updated)

@@ -401,12 +401,25 @@ const tutorAllocationsRoute = createRoute({
 const tutorAllocationCreateRoute = createRoute({
   getParentRoute: () => authenticatedRoute,
   path: '/tutor-allocations/new',
-  // Optional: "Place in a class" from a lead or student seats that student first.
-  validateSearch: (search: Record<string, unknown>): { studentId?: string } => ({
+  // Optional: "Place in a class" from a lead or student seats that student first;
+  // "Open class" from a payment plan also brings the plan and its program.
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { studentId?: string; paymentId?: string; program?: string } => ({
     studentId:
       (typeof search.studentId === 'string' || typeof search.studentId === 'number') &&
       String(search.studentId).trim()
         ? String(search.studentId).trim()
+        : undefined,
+    paymentId:
+      (typeof search.paymentId === 'string' || typeof search.paymentId === 'number') &&
+      String(search.paymentId).trim()
+        ? String(search.paymentId).trim()
+        : undefined,
+    program:
+      (typeof search.program === 'string' || typeof search.program === 'number') &&
+      String(search.program).trim()
+        ? String(search.program).trim()
         : undefined,
   }),
   component: lazyRouteComponent(

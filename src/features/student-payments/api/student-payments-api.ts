@@ -3,6 +3,7 @@ import {
   mapApprovalStatusToApi,
   mapPaymentPlanStatusFromApi,
 } from '../../../shared/api/choices'
+import { downloadBlob } from '../../../shared/api/download'
 import { httpClient } from '../../../shared/api/http-client'
 import { fetchAllPages } from '../../../shared/api/pagination'
 import type { ApiSuccessEnvelope } from '../../../shared/api/types'
@@ -71,6 +72,7 @@ type StudentPaymentDto = {
   installment_plan?: string
   recorded_by?: number | null
   recorded_by_name?: string | null
+  allocation?: number | null
   terms?: StudentPaymentTermDto[]
   created_at: string
   created_by_name?: string | null
@@ -158,6 +160,8 @@ function mapPayment(
         : 'full',
     recordedById: dto.recorded_by == null ? null : String(dto.recorded_by),
     recordedByName: dto.recorded_by_name ?? '',
+    amountDue: dto.amount_due ?? Math.max(0, (dto.full_amount ?? 0) - (dto.paid_amount ?? 0)),
+    allocationId: dto.allocation == null ? null : String(dto.allocation),
   }
 }
 
@@ -467,3 +471,16 @@ export function createEmptyStudentPaymentFormValues(): StudentPaymentFormValues 
 }
 
 export const emptyStudentPaymentFormValues = createEmptyStudentPaymentFormValues()
+
+export async function fetchStudentPaymentInvoice(paymentId: string): Promise<Blob> {
+  const { data } = await httpClient.get<Blob>(adminPath(`/payments/${paymentId}/invoice`), {
+    responseType: 'blob',
+    timeout: 60000,
+  })
+  // Typed as PDF so the browser previews it instead of offering a download.
+  return new Blob([data], { type: 'application/pdf' })
+}
+
+export function saveStudentPaymentInvoice(blob: Blob, personName: string) {
+  return downloadBlob(blob, `Invoice - ${personName}.pdf`)
+}

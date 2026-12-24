@@ -18,6 +18,7 @@ import {
   deleteStudentPayment,
 } from '../api/student-payments-api'
 import { isUnpaidTerm } from '../lib/payment-display'
+import { InvoiceButton } from './invoice-button'
 import { studentPaymentQueryKeys } from '../api/student-payment-query-keys'
 import type { StudentPaymentListItem } from '../types/student-payment'
 
@@ -102,6 +103,7 @@ export function StudentPaymentActionsCell({
           <ArrowRight className="size-3.5" aria-hidden />
         </button>
       </Can>
+      <InvoiceButton paymentId={payment.id} personName={payment.studentName} />
       {deleteLocked ? (
         <Can module="studentPayments" action="delete">
         <span

@@ -33,6 +33,7 @@ import {
   getUserInitials,
   type UserFormErrors,
   type UserFormValues,
+  staffTypeLabel,
 } from '../api/users-api'
 
 function FieldError({ message }: { message?: string }) {
@@ -837,7 +838,7 @@ export function RoleAccountForm({
                     {isTutor
                       ? ` · ${
                           values.staffTypes.length > 0
-                            ? values.staffTypes.join(', ')
+                            ? values.staffTypes.map(staffTypeLabel).join(', ')
                             : 'Subjects'
                         }`
                       : ''}

@@ -10,7 +10,7 @@ import {
 import { useSessionState } from '../../../shared/hooks/use-session-state'
 import { AdminShell } from '../../admin/components/admin-shell'
 import { ExcelImportExport } from '../../admin/components/excel-import-export'
-import { STAFF_TYPE_OPTIONS } from '../../users/api/users-api'
+import { STAFF_TYPE_OPTIONS, staffTypeLabel } from '../../users/api/users-api'
 import { ProgramHero } from '../components/program-hero'
 import { programListColumns } from '../components/program-list-columns'
 import {
@@ -21,7 +21,7 @@ import { useProgramsQuery } from '../hooks/use-programs-query'
 import { PROGRAM_AUDIENCE_OPTIONS, type ProgramListItem } from '../types/program'
 
 function filterProgram(row: ProgramListItem, search: string) {
-  return [row.code, row.title, row.description, row.subject, row.audience]
+  return [row.code, row.title, row.description, row.subject, staffTypeLabel(row.subject ?? ''), row.audience]
     .join(' ')
     .toLowerCase()
     .includes(search)

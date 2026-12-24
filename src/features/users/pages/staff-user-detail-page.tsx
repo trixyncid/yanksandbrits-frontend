@@ -21,7 +21,7 @@ import { requestDeleteConfirm } from '../../../shared/lib/delete-confirm-store'
 import { notify } from '../../../shared/lib/notify'
 import { AdminShell } from '../../admin/components/admin-shell'
 import { userQueryKeys } from '../api/user-query-keys'
-import { deleteUser } from '../api/users-api'
+import { deleteUser, staffTypeLabel } from '../api/users-api'
 import { StaffHeader } from '../components/staff-header'
 import { StaffLeaveTab } from '../components/staff-leave-tab'
 import { StaffSalaryTab } from '../components/staff-salary-tab'
@@ -361,7 +361,7 @@ export function StaffUserDetailPage({
                             label="Subjects"
                             value={
                               user.staffTypes.length > 0
-                                ? user.staffTypes.join(', ')
+                                ? user.staffTypes.map(staffTypeLabel).join(', ')
                                 : '—'
                             }
                           />
@@ -536,7 +536,7 @@ export function StaffUserDetailPage({
                         label="Subjects"
                         value={
                           user.staffTypes.length > 0
-                            ? user.staffTypes.join(', ')
+                            ? user.staffTypes.map(staffTypeLabel).join(', ')
                             : '—'
                         }
                       />

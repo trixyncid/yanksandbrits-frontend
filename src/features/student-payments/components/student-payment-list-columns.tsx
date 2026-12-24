@@ -13,7 +13,8 @@ import {
 } from '../lib/payment-display'
 import { getInitials, pillToneFor, planStatusCopy } from '../lib/payment-ui'
 import type { StudentPaymentListItem } from '../types/student-payment'
-import { StatusPill, TermDots } from './payment-ui'
+import { programLabel } from '../../tutor-allocations/lib/programs'
+import { ProgramTag, StatusPill, TermDots } from './payment-ui'
 import { StudentPaymentActionsCell } from './student-payment-actions-cell'
 import { PaymentProgress } from './student-payment-terms-fields'
 
@@ -39,7 +40,7 @@ export const studentPaymentListColumns: ColumnDef<StudentPaymentListItem>[] = [
   {
     id: 'studentDetail',
     accessorFn: (row) =>
-      `${row.studentName} ${row.studentPin} ${row.title} ${row.recordedByName}`,
+      `${row.studentName} ${row.studentPin} ${row.title} ${programLabel(row.program)} ${row.recordedByName}`,
     header: ({ column }) => (
       <DataTableColumnHeader column={column} title="Student" />
     ),
@@ -72,9 +73,12 @@ export const studentPaymentListColumns: ColumnDef<StudentPaymentListItem>[] = [
                 </span>
               ) : null}
             </div>
-            <p className="mt-0.5 truncate text-xs text-slate-500">
-              {row.original.title || '—'}
-            </p>
+            <div className="mt-1 flex min-w-0 items-center gap-1.5">
+              <ProgramTag program={row.original.program} />
+              {row.original.title ? (
+                <p className="truncate text-xs text-slate-500">{row.original.title}</p>
+              ) : null}
+            </div>
             {row.original.recordedByName ? (
               <p className="mt-0.5 truncate text-[11px] text-slate-400">
                 Recorded by {row.original.recordedByName}
